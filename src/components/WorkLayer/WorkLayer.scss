@@ -11,4 +11,10 @@
     => card = (100% - gap) / 1.25 = 80% - 9.6px (gap 12px);
     step = card + gap = 80% + 2.4px. */
  .work-layer{--work-card:calc(80% - 9.6px);--work-step:calc(80% + 2.4px)}
+ /* Last stop: no next block to peek, so the final block grows to
+    cover the full track width instead of leaving the peek gap empty.
+    flex-basis transitions on the card, in step with the track slide;
+    reversing shrinks it back to the 1 + 1/4 geometry. Desktop needs
+    no equivalent: its last pair already fills the track exactly. */
+ .work-layer.is-last-stop .case-study-card:last-child{flex-basis:100%}
  .work-layer__viewport{height:clamp(400px,calc(100dvh - 238px),580px);margin-top:16px}.work-layer__track{gap:12px}.work-layer__scroll-label{display:none}}

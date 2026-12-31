@@ -4,7 +4,9 @@
  *
  * Desktop: two blocks visible, 3 pair stops. Mobile: one full block
  * plus a 1/4 peek of the next, 4 stops — every case study is fully
- * shown. Scrolling (App via useLayerDive) slides the track by one
+ * shown, and at the last stop the final block grows to cover the
+ * whole track width (no empty peek gap). Scrolling (App via
+ * useLayerDive) slides the track by one
  * block; only after the last stop does the next scroll dive to
  * Services. Prev/next arrows mirror the same steps.
  */
@@ -36,7 +38,7 @@ const pairCount = computed(() => props.stops);
 </script>
 
 <template>
-  <div class="work-layer">
+  <div class="work-layer" :class="{ 'is-last-stop': pair >= pairCount - 1 }">
     <div class="work-layer__head">
       <SectionHeading eyebrow="Selected Work · Concept Projects">Work that <em>goes deep.</em></SectionHeading>
       <div class="work-layer__controls"><span class="work-layer__scroll-label">{{ pair >= pairCount - 1 ? 'Scroll to dive deeper' : 'Scroll for more' }}</span>

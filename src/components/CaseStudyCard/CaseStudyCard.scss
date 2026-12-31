@@ -1,5 +1,5 @@
 @use '../../styles/variables' as *;@use '../../styles/mixins' as *;
-.case-study-card{cursor:pointer;flex:0 0 var(--work-card,calc((100% - 18px)/2));display:flex;flex-direction:column;border-radius:20px;border:1px solid rgba(216,185,120,.16);background:$color-card;overflow:hidden;transition:border-color .25s;
+.case-study-card{cursor:pointer;flex:0 0 var(--work-card,calc((100% - 18px)/2));display:flex;flex-direction:column;border-radius:20px;border:1px solid rgba(216,185,120,.16);background:$color-card;overflow:hidden;transition:border-color .25s,flex-basis $dive-duration $dive-easing;@include reduced-motion{transition:none}
  &:hover{border-color:$color-accent}
  &__photo{flex:1;min-height:0;width:100%;object-fit:cover;object-position:center 22%;filter:saturate(.88)}
  &__body{padding:18px 20px 20px;display:grid;gap:8px}

@@ -18,6 +18,15 @@ describe('WorkLayer', () => {
     expect(track.attributes('style')).toContain('--pair: 2');
   });
 
+  it('marks only the final stop so the last block can fill the track', async () => {
+    const wrapper = mount(WorkLayer, { props: { pair: 2, stops: 4 } });
+    expect(wrapper.classes()).not.toContain('is-last-stop');
+    await wrapper.setProps({ pair: 3 });
+    expect(wrapper.classes()).toContain('is-last-stop');
+    await wrapper.setProps({ pair: 0 });
+    expect(wrapper.classes()).not.toContain('is-last-stop');
+  });
+
   it('emits step from the arrows and expand from a card', async () => {
     const wrapper = mount(WorkLayer, { props: { pair: 0 } });
     await wrapper.get('[aria-label="Next case studies"]').trigger('click');
