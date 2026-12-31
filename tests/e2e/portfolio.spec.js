@@ -118,6 +118,35 @@ test('work layer reveals case studies horizontally before diving on', async ({ p
   expect(await currentLayer(page)).toBe('about');
 });
 
+test('work cards use the V2 layout and fit the viewport', async ({ page }) => {
+  await dive(page); await dive(page); // work
+  const aura = page.locator('[data-project="aura"]');
+  await expect(aura.locator('.case-study-card__num')).toHaveText('01');
+  await expect(aura.getByRole('heading', { name: 'Aura' })).toBeVisible();
+  await expect(aura.locator('.case-study-card__concept')).toHaveText('Concept project');
+  await expect(aura.locator('.case-study-card__sub')).toHaveText('Wellness brand — logo & mobile app design');
+  await expect(aura.locator('.case-collage__tile')).toHaveCount(8);
+  await expect(aura.locator('.case-collage__tile img').first()).toBeVisible();
+  const read = aura.locator('.case-study-card__read');
+  await expect(read).toHaveText('Read case study ↗');
+  // Description + button inside the card, card inside the viewport height.
+  const vh = page.viewportSize().height;
+  const card = await aura.boundingBox();
+  const btn = await read.boundingBox();
+  expect(card.y).toBeGreaterThanOrEqual(0);
+  expect(card.y + card.height).toBeLessThanOrEqual(vh + 1);
+  expect(btn.y + btn.height).toBeLessThanOrEqual(card.y + card.height + 1);
+  // No tile overflows the collage.
+  const overflow = await aura.locator('.case-collage').evaluate((el) => {
+    const box = el.getBoundingClientRect();
+    return [...el.children].some((t) => {
+      const r = t.getBoundingClientRect();
+      return r.bottom > box.bottom + 1 || r.right > box.right + 1;
+    });
+  });
+  expect(overflow).toBe(false);
+});
+
 test('scrollable layer content finishes before the layer changes', async ({ page }) => {
   // Short viewport: About content overflows and must scroll first.
   await page.setViewportSize({ width: 390, height: 844 });
@@ -191,7 +220,7 @@ test('ascent is interrupted by a scroll gesture', async ({ page }) => {
 test('case-study box expands in place, scrolls internally, collapses back', async ({ page }) => {
   await dive(page);
   await dive(page); // work
-  await page.getByRole('button', { name: 'Expand Aura case study' }).click();
+  await page.getByRole('button', { name: 'Read Aura case study' }).click();
 
   const expanded = page.locator('[data-expanded="aura"]');
   await expect(expanded).toBeVisible();
@@ -225,7 +254,7 @@ test('case-study box expands in place, scrolls internally, collapses back', asyn
 
 test('expanded case study bottom: final section visible, no blank void, no dive', async ({ page }) => {
   await dive(page); await dive(page); // work
-  await page.getByRole('button', { name: 'Expand Aura case study' }).click();
+  await page.getByRole('button', { name: 'Read Aura case study' }).click();
   const expanded = page.locator('[data-expanded="aura"]');
   await page.waitForTimeout(900);
   await expanded.evaluate((el) => { el.scrollTop = el.scrollHeight; });
@@ -275,7 +304,7 @@ test('expand grows from card slot, collapse shrinks back', async ({ page }) => {
   await dive(page); await dive(page);
   const card = page.locator('[data-project="aura"]');
   const cardBox = await card.boundingBox();
-  await page.getByRole('button', { name: 'Expand Aura case study' }).click();
+  await page.getByRole('button', { name: 'Read Aura case study' }).click();
   const expanded = page.locator('[data-expanded="aura"]');
   await page.waitForTimeout(120);
   const midBox = await expanded.boundingBox();
@@ -307,7 +336,7 @@ test('last stop (Amora) has no huge empty space below on mobile', async ({ page 
 
 test('expanded box: compact collapse, photo continuity, details stagger in', async ({ page }) => {
   await dive(page); await dive(page);
-  await page.getByRole('button', { name: 'Expand Aura case study' }).click();
+  await page.getByRole('button', { name: 'Read Aura case study' }).click();
   const expanded = page.locator('[data-expanded="aura"]');
   await page.waitForTimeout(180); // mid-expansion
   const mid = await expanded.boundingBox();

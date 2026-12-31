@@ -1,10 +1,92 @@
-@use '../../styles/variables' as *;@use '../../styles/mixins' as *;
-.case-study-card{cursor:pointer;flex:0 0 var(--work-card,calc((100% - 18px)/2));display:flex;flex-direction:column;border-radius:20px;border:1px solid rgba(216,185,120,.16);background:$color-card;overflow:hidden;transition:border-color .25s,flex-basis $dive-duration $dive-easing;@include reduced-motion{transition:none}
- &:hover{border-color:$color-accent}
- &__photo{flex:1;min-height:0;width:100%;object-fit:cover;object-position:center 22%;filter:saturate(.88)}
- &__body{padding:18px 20px 20px;display:grid;gap:8px}
- &__tag{font-family:$font-mono;font-size:10px;letter-spacing:.18em;text-transform:uppercase;color:$color-accent}
- h3{font-size:clamp(22px,3vw,30px)}
- &__tagline{font-size:14px;line-height:1.55}
- &__open{justify-self:start;color:$color-accent;font-size:12.5px;font-weight:600;padding:4px 0}}
-@include below($bp-mobile){.case-study-card{cursor:pointer;h3{font-size:19px}&__tagline{font-size:12.5px}&__tag{font-size:8.5px}}}
+@use '../../styles/variables' as *;
+@use '../../styles/mixins' as *;
+
+/* V2 Selected Work card, fitted to the Work-layer viewport height:
+   header + subtitle + collage (flexes) + description/button footer,
+   so nothing clips and no whitespace pool forms on mobile. */
+.case-study-card {
+  cursor: pointer;
+  flex: 0 0 var(--work-card, calc((100% - 18px) / 2));
+  display: flex;
+  flex-direction: column;
+  border-radius: 24px;
+  border: 1px solid rgba(243, 234, 217, 0.12);
+  color: $color-text;
+  padding: clamp(16px, 2.2vw, 26px);
+  overflow: hidden;
+  transition: border-color 0.25s, flex-basis $dive-duration $dive-easing;
+  @include reduced-motion { transition: none; }
+  &:hover { border-color: rgba(216, 185, 120, 0.45); }
+
+  &__top {
+    display: flex; align-items: center; gap: 12px; flex-wrap: nowrap;
+  }
+  &__num {
+    font-family: $font-condensed;
+    font-size: clamp(26px, 3vw, 40px);
+    line-height: 0.95;
+  }
+  h3 {
+    font-family: $font-condensed;
+    font-weight: 400;
+    font-size: clamp(34px, 4.2vw, 58px);
+    text-transform: uppercase;
+    line-height: 0.95;
+    letter-spacing: 0.01em;
+  }
+  &__concept {
+    margin-left: auto;
+    font-size: 10px; font-weight: 800;
+    letter-spacing: 0.16em; text-transform: uppercase;
+    border: 1.5px solid currentColor;
+    border-radius: 999px;
+    padding: 7px 12px;
+    opacity: 0.85;
+    white-space: nowrap;
+  }
+  &__sub {
+    font-size: clamp(13.5px, 1.5vw, 17px);
+    font-weight: 600;
+    opacity: 0.85;
+    margin: 6px 0 14px;
+  }
+  &__foot {
+    display: flex; justify-content: space-between; align-items: center;
+    gap: 16px; flex-wrap: wrap;
+    margin-top: 14px;
+    p {
+      flex: 1 1 240px;
+      max-width: 460px;
+      font-size: 13.5px; line-height: 1.55; opacity: 0.88;
+    }
+  }
+  &__read {
+    background: #f3ead9;
+    color: #14120e;
+    border: none;
+    border-radius: 999px;
+    padding: 12px 22px;
+    font-weight: 700;
+    font-size: 14px;
+    white-space: nowrap;
+    transition: transform 0.25s;
+    &:hover { transform: translateY(-2px); }
+  }
+}
+
+@include below($bp-mobile) {
+  .case-study-card {
+    border-radius: 20px;
+    padding: 16px;
+    &__top { gap: 10px; }
+    &__num { font-size: 22px; }
+    h3 { font-size: 30px; }
+    &__concept { font-size: 8px; padding: 5px 8px; letter-spacing: 0.1em; }
+    &__sub { font-size: 13px; margin-bottom: 10px; }
+    &__foot {
+      margin-top: 10px; gap: 10px;
+      p { font-size: 12.5px; flex-basis: 100%; }
+    }
+    &__read { padding: 10px 18px; font-size: 13px; }
+  }
+}

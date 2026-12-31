@@ -31,7 +31,8 @@ are composed from these — no duplicated button/chip/heading styles anywhere.
 | `HeroLayer` | Surface: profile photo, name, role, intro | — (reads `data/content.js`) | — |
 | `AboutLayer` | Bio + skill chips | — | — |
 | `WorkLayer` | Horizontal track, 2 case-study blocks visible, arrows + dots | `pair` (0–2) | `expand(project)`, `step(±1)` |
-| `CaseStudyCard` | One block on the track; concept badge, deliverables | `project` | `expand(project)` |
+| `CaseStudyCard` | V2 Selected Work card: number+name, concept pill, subtitle, collage, description, Read case study button | `project` | `expand(project, rect)` |
+| `CaseStudyCollage` | V2 masonry mini-tile collage (photo/logo/palette/type/feature tiles) | `project` (`project.card.tiles`) | — |
 | `CaseStudyExpanded` | Box expanded in place; full process, internal scroll, lightbox | `project` | `collapse` |
 | `ServicesLayer` | Numbered services list | — | — |
 | `ProcessLayer` | Research → build & test cards | — | — |

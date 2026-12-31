@@ -4,10 +4,15 @@ import CaseStudyCard from './CaseStudyCard.vue';
 import { getProject } from '@/data/projects.js';
 
 describe('CaseStudyCard', () => {
-  it('shows name, category and the concept label', () => {
+  it('shows the V2 card layout: number, name, concept pill, subtitle, collage, description, button', () => {
     const wrapper = mount(CaseStudyCard, { props: { project: getProject('aura') } });
-    expect(wrapper.text()).toContain('Aura');
-    expect(wrapper.text()).toContain('Concept ·');
+    expect(wrapper.get('.case-study-card__num').text()).toBe('01');
+    expect(wrapper.get('h3').text()).toBe('Aura');
+    expect(wrapper.get('.case-study-card__concept').text()).toBe('Concept project');
+    expect(wrapper.get('.case-study-card__sub').text()).toBe('Wellness brand — logo & mobile app design');
+    expect(wrapper.findAll('.case-collage__tile')).toHaveLength(8);
+    expect(wrapper.get('.case-study-card__foot p').text()).toContain('two-tap path');
+    expect(wrapper.get('.case-study-card__read').text()).toBe('Read case study ↗');
   });
 
   it('emits expand with the project when opened', async () => {

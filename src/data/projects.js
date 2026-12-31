@@ -26,6 +26,21 @@ export const projects = [
       'Brand identity and mobile app concept for a fictional wellness studio — calm without being vague, with one clear action per screen.',
     role: 'Brand, UX research, UI design',
     deliverables: ['Logo suite', 'App icon', 'Mobile app UI', 'Design system'],
+    card: {
+      number: '01', subtitle: 'Wellness brand — logo & mobile app design',
+      description: 'A calm identity and a two-tap path from opening the app to actually meditating — no streaks, no guilt trips.',
+      bg: 'linear-gradient(150deg,#141a16,#0f130f)',
+      tiles: [
+        { span: 'tall phone', image: 'home', label: 'Aura · Home', title: 'Good morning', pill: 'Begin breathing', pillBg: '#3d6b52' },
+        { span: 'wide', bg: '#f2efe6', color: '#22312a', label: 'Logo · Breath arcs', orb: 'conic-gradient(from 40deg,#2e7d5b,#9fd3b8,#e7dcc3,#2e7d5b)', title: 'Aura', text: 'One mark for app icon, loader and breathing guide.' },
+        { span: '', bg: '#16211a', color: '#cfe0d4', label: 'Palette', swatches: ['#2e7d5b', '#9fd3b8', '#e7dcc3'], text: 'Pine · Green · Mist' },
+        { span: 'mid phone', image: 'session-player', label: 'Sleep', title: 'Wind down' },
+        { span: '', bg: '#1a241d', color: '#cfe0d4', label: 'Library by mood', title: 'Anxious? Tired? Focus?', text: 'Four moods first, catalogue second.' },
+        { span: '', bg: '#f2efe6', color: '#22312a', label: 'Type', title: 'Aa', text: 'Rounded, quiet type at every size.' },
+        { span: '', bg: '#13201c', color: '#cfe0d4', label: 'Breathe', title: '4 · 4 · 6', text: 'Inhale, hold, exhale — guided by the orb.' },
+        { span: '', bg: '#f2efe6', color: '#22312a', label: 'Onboarding', title: 'What brings you here?', pill: 'Continue', pillBg: '#2e7d5b' },
+      ],
+    },
     research: {
       personas: [
         { name: 'Maya, 31 — busy professional', need: 'Two-minute resets between meetings, no long setup.' },
@@ -113,6 +128,21 @@ export const projects = [
       'Website and landing-page concept for a fictional fine-dining restaurant: moody photography, a menu that reads like a story, and reservations in two taps.',
     role: 'UX research, web design, landing page',
     deliverables: ['Desktop home', 'Mobile home', 'Menu', 'Reservation flow'],
+    card: {
+      number: '02', subtitle: 'Restaurant — website & landing page design',
+      description: 'Most restaurant sites bury the two things visitors want — the menu and a table. Savoria puts both one tap away.',
+      bg: 'linear-gradient(150deg,#1a1510,#120f0c)',
+      tiles: [
+        { span: 'wide mid', image: 'desktop-home', label: 'savoria.kitchen · Home', title: 'Fire-kissed. Season-led.', pill: 'Book a table', pillBg: '#f3efe8', pillColor: '#111' },
+        { span: 'mid phone', bg: '#1c1712', color: '#efe6d8', label: 'Mobile menu', title: 'Tonight', text: 'Ember leeks · 14 VG — Charred trout · 24 GF', pill: 'Reserve · 7:30 PM', pillBg: '#c8a97e', pillColor: '#171310' },
+        { span: '', image: 'menu', label: "Tonight's plate", title: 'Ember leeks' },
+        { span: '', image: 'story', label: 'Story', title: 'From the market' },
+        { span: '', bg: '#221b14', color: '#e6d3bd', label: 'Booking', title: 'Friday evening', text: 'Parties up to eight, online.', pill: '7:30 PM', pillBg: '#f3efe8', pillColor: '#111' },
+        { span: '', bg: '#171310', color: '#e6d3bd', label: 'Palette', swatches: ['#c8a97e', '#8a4a38', '#f2efe6'], text: 'Champagne · Ember' },
+        { span: '', bg: '#e9dfc9', color: '#2a2118', label: 'Landing', title: 'Winter, over fire', text: 'Five courses.' },
+        { span: '', bg: '#1c1712', color: '#efe6d8', label: 'Menu promise', title: 'Real text, never a PDF' },
+      ],
+    },
     research: {
       personas: [
         { name: 'Priya, 36 — anniversary planner', need: 'Confidence the room feels special before booking.' },
@@ -198,6 +228,20 @@ export const projects = [
       'WooCommerce store concept for home & living: lifestyle-led storefront, filterable shop, product pages with express checkout, and an owner-friendly admin view.',
     role: 'UX research, e-commerce UI, WooCommerce theming direction',
     deliverables: ['Storefront', 'Shop / category', 'Product page', 'Cart', 'Checkout', 'Admin view'],
+    card: {
+      number: '03', subtitle: 'Home & living store — WooCommerce website design',
+      description: 'A WooCommerce storefront designed like a calm editorial shop — real product photography, honest shipping, and a guest checkout with no account wall.',
+      bg: 'linear-gradient(150deg,#181818,#0f0f0f)',
+      tiles: [
+        { span: 'wide mid', image: 'storefront', label: 'shopora.store · WooCommerce home', title: 'A calmer home, piece by piece.', pill: 'Shop the edit', pillBg: '#f6f1e9', pillColor: '#241611' },
+        { span: 'tall phone', image: 'mobile-storefront', label: 'Product · Mobile', title: 'Haven vase', text: '$48 · In stock · Ships in 24h', pill: 'Add to bag', pillBg: '#a85b3f' },
+        { span: '', image: 'product', label: 'Amber fig candle', title: '$32' },
+        { span: '', image: 'shop', label: 'Stonewashed linen', title: '$89' },
+        { span: '', bg: '#f6f1e9', color: '#241611', label: 'Cart', title: '2 items', text: 'Subtotal $80 — Total $80' },
+        { span: '', bg: '#241611', color: '#f6f1e9', label: 'Checkout', title: 'Guest checkout', text: 'No account wall. Ever.' },
+        { span: '', bg: '#171310', color: '#e8c39a', label: 'Palette', swatches: ['#a85b3f', '#e8c39a', '#f6f1e9'] },
+      ],
+    },
     research: {
       personas: [
         { name: 'Sana, 34 — new homeowner', need: 'Room-by-room browsing with honest delivery info.' },
@@ -285,6 +329,20 @@ export const projects = [
       'Motion graphics concept for a fictional dating platform: kinetic typography, a 6-second storyboard arc, and app screens designed to be animated, not just viewed.',
     role: 'Motion design, UI design, storyboard',
     deliverables: ['Motion storyboard', 'Splash', 'Discover', 'Match', 'Chat'],
+    card: {
+      number: '04', subtitle: 'Dating app — motion graphics promo',
+      description: 'A 15-second promo storyboarded frame by frame — emotion first, features second, logo last.',
+      bg: 'linear-gradient(150deg,#1d141c,#130f16)',
+      tiles: [
+        { span: 'tall phone', image: 'storyboard-0s', label: '0:00 · Hook', title: 'Two hearts', text: '“Some meetings are brief…”' },
+        { span: 'tall phone', image: 'storyboard-6s', label: '0:06 · Match', title: 'One match', pill: "It's a match", pillBg: '#f3efe8', pillColor: '#2a1e3e' },
+        { span: 'wide', bg: '#1d141c', color: '#e3cdd8', label: 'Storyboard · 15s grid', title: '0:00 Hook → 0:06 Match → 0:14 Your move', text: 'Timed to the music, captions burned in.' },
+        { span: '', image: 'discover', label: 'Profile moment', title: 'Say hello' },
+        { span: '', bg: 'linear-gradient(150deg,#c95d84,#5d4a7d)', color: '#fff', label: 'End card', title: 'Amora', text: 'Logo last, earned.' },
+        { span: '', bg: '#241a33', color: '#e3cdd8', label: 'Captions', title: 'Sound-off ready' },
+        { span: '', bg: '#33203e', color: '#f7e8f0', label: '0:14 · CTA', title: 'Your move' },
+      ],
+    },
     research: {
       personas: [
         { name: 'Lena, 27 — cautious dater', need: 'Safety signals before she ever swipes.' },

@@ -1,20 +1,49 @@
 <script setup>
-/** CaseStudyCard — photo block; clicking expands the box itself (no modal). */
-import { computed } from 'vue';
-import aura from '@/assets/projects/aura.jpg';import savoria from '@/assets/projects/savoria.jpg';
-import shopora from '@/assets/projects/shopora.jpg';import amora from '@/assets/projects/amora.jpg';
-const props=defineProps({project:{type:Object,required:true}});
-const emit=defineEmits(['expand']);
-function expand(e){const card=e.currentTarget.closest('[data-project]');emit('expand',props.project,card?.getBoundingClientRect());}
-const images={aura,savoria,shopora,amora};
-const image=computed(()=>images[props.project.id]);
+/**
+ * CaseStudyCard — V2 Selected Work card: huge condensed number + name,
+ * outlined CONCEPT PROJECT pill, subtitle, masonry collage of mini
+ * tiles, short description and a white "Read case study ↗" pill.
+ * Clicking the card (or the button) expands the box itself in place
+ * (FLIP from this card's rect — no modal).
+ */
+import CaseStudyCollage from '@/components/CaseStudyCollage/CaseStudyCollage.vue';
+
+const props = defineProps({ project: { type: Object, required: true } });
+const emit = defineEmits(['expand']);
+
+function expand(e) {
+  const card = e.currentTarget.closest('[data-project]');
+  emit('expand', props.project, card?.getBoundingClientRect());
+}
 </script>
-<template><article class="case-study-card" :data-project="project.id" @click="expand">
- <img class="case-study-card__photo" :src="image" :alt="`${project.name} design`" loading="lazy" />
- <div class="case-study-card__body">
-  <p class="case-study-card__tag">Concept · {{ project.category }}</p>
-  <h3>{{ project.name }}</h3>
-  <p class="case-study-card__tagline">{{ project.tagline }}</p>
-  <button class="case-study-card__open" :aria-label="`Expand ${project.name} case study`" @click.stop="expand">Tap to expand case study ⤢</button>
- </div></article></template>
+
+<template>
+  <article
+    class="case-study-card"
+    :data-project="project.id"
+    :style="{ background: project.card.bg }"
+    @click="expand"
+  >
+    <div class="case-study-card__top">
+      <span class="case-study-card__num">{{ project.card.number }}</span>
+      <h3>{{ project.name }}</h3>
+      <span class="case-study-card__concept">Concept project</span>
+    </div>
+    <p class="case-study-card__sub">{{ project.card.subtitle }}</p>
+
+    <CaseStudyCollage :project="project" />
+
+    <div class="case-study-card__foot">
+      <p>{{ project.card.description }}</p>
+      <button
+        class="case-study-card__read"
+        :aria-label="`Read ${project.name} case study`"
+        @click.stop="expand"
+      >
+        Read case study ↗
+      </button>
+    </div>
+  </article>
+</template>
+
 <style scoped lang="scss" src="./CaseStudyCard.scss"></style>

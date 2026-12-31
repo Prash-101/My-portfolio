@@ -2,7 +2,7 @@
  * matching the approved 3D Depth design. */
 @use 'variables' as *;
 @use 'mixins' as *;
-@import url('https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:wght@400;600;800&family=Manrope:wght@400;500;600;700&family=IBM+Plex+Mono:wght@400;500&display=swap');
+/* Fonts load via <link> in index.html (CSS @import after @use is invalid). */
 
 h1,h2,h3{font-family:$font-display;line-height:.98;letter-spacing:-.02em}
 h2{font-size:clamp(34px,6.2vw,64px);font-weight:800}

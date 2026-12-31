@@ -31,7 +31,7 @@ describe('WorkLayer', () => {
     const wrapper = mount(WorkLayer, { props: { pair: 0 } });
     await wrapper.get('[aria-label="Next case studies"]').trigger('click');
     expect(wrapper.emitted('step')).toEqual([[1]]);
-    await wrapper.findAll('.case-study-card__open')[0].trigger('click');
+    await wrapper.findAll('.case-study-card__read')[0].trigger('click');
     expect(wrapper.emitted('expand')[0][0].id).toBe('aura');
   });
 });
