@@ -95,54 +95,76 @@
   }
 
 
-  .tile {
-    @include panel;
-    padding: $space-5;
-    display: grid;
-    gap: $space-2;
-    align-content: end;
-    text-align: left;
+  &__subhead { font-size: .95rem; letter-spacing: .04em; margin-top: $space-2; }
+  &__hint, &__notes, &__concept-note { color: $color-muted; line-height: 1.6; }
+  &__concept-note { font-size: .85rem; }
 
-    &--wireframe {
-      min-height: 9rem;
-      border-style: dashed;
-      color: $color-muted;
-      font-family: $font-mono;
-      font-size: 0.82rem;
-    }
-
-    &--hifi {
-      width: 100%;
-      min-height: 11rem;
-      margin-bottom: $space-4;
-      break-inside: avoid;
-      background:
-        linear-gradient(160deg, var(--card-accent) 0%, transparent 55%),
-        linear-gradient(200deg, var(--card-bg), $color-panel-soft);
-      color: $color-text;
-      font-family: $font-display;
-      font-size: 1.15rem;
-      cursor: zoom-in;
-
-      small {
-        font-family: $font-body;
-        font-size: 0.75rem;
-        color: $color-muted;
-      }
-    }
-
-    &--tall {
-      min-height: 16rem;
-    }
-
-    &--enlarged {
-      width: min(560px, 100%);
-      min-height: 60vh;
-      margin: 0;
-      cursor: zoom-out;
-    }
+  .info-card {
+    @include panel; padding: $space-4; display: grid; gap: 6px; align-content: start;
+    h5 { font-size: 1rem; }
+    p { color: $color-muted; line-height: 1.55; font-size: .92rem; }
+    &--chosen { border-color: var(--card-accent); }
+    &__badge { font-family: $font-mono; font-size: 10px; letter-spacing: .18em; text-transform: uppercase; color: var(--card-accent); }
   }
 
+  .wireframe {
+    display: grid; gap: $space-2;
+    &__screen {
+      border: 1.5px dashed rgba(243,234,217,.35); border-radius: 16px; padding: 14px;
+      display: grid; gap: 10px; align-content: start; min-height: 190px;
+      background: rgba(243,234,217,.03);
+    }
+    &__bar { height: 10px; border-radius: 5px; background: rgba(243,234,217,.22);
+      &--head { width: 55%; height: 16px; background: rgba(243,234,217,.4); }
+      &--short { width: 65%; } }
+    &__block { height: 64px; border-radius: 10px; background: rgba(243,234,217,.13);
+      &--tall { height: 96px; } }
+    &__cta { width: 60%; height: 26px; border-radius: 999px; background: var(--card-accent); opacity: .75; }
+    figcaption { display: grid; gap: 2px; small { color: $color-muted; line-height: 1.45; } }
+  }
+
+  .tile {
+    &--hifi {
+      width: 100%; margin-bottom: $space-4; break-inside: avoid;
+      display: grid; gap: 8px; padding: 0; border: 0; background: none;
+      text-align: left; cursor: zoom-in; color: $color-text;
+      img { width: 100%; height: auto; display: block; border-radius: 14px;
+        border: 1px solid rgba(216,185,120,.18); }
+    }
+    &__caption { display: grid; gap: 2px; padding: 0 2px;
+      strong { font-family: $font-display; font-size: 1rem; }
+      small { color: $color-muted; line-height: 1.45; font-size: .8rem; } }
+  }
+
+  .final-hero {
+    padding: 0; border: 0; background: none; cursor: zoom-in; width: 100%;
+    img { width: 100%; max-height: 62vh; object-fit: contain; display: block;
+      border-radius: 16px; border: 1px solid rgba(216,185,120,.2); background: rgba(0,0,0,.35); }
+  }
+
+  .type-scale {
+    display: grid; gap: 6px;
+    li { display: flex; justify-content: space-between; gap: $space-4;
+      padding: 8px 0; border-bottom: 1px solid rgba(243,234,217,.1);
+      span { color: $color-muted; } }
+  }
+
+  &__grid--screens { grid-template-columns: repeat(auto-fit, minmax(180px, 1fr)); }
+  .annotated {
+    display: grid; gap: 8px; padding: 0; border: 0; background: none;
+    text-align: left; cursor: zoom-in; color: $color-text; align-content: start;
+    img { width: 100%; height: 300px; object-fit: cover; object-position: center 18%;
+      border-radius: 14px; border: 1px solid rgba(216,185,120,.18); display: block; }
+    span { display: grid; gap: 2px; small { color: $color-muted; line-height: 1.45; } }
+  }
+
+  .enlarged-screen {
+    display: grid; gap: $space-3; justify-items: center; max-height: 92vh;
+    img { max-width: min(92vw, 1100px); max-height: 80vh; object-fit: contain;
+      border-radius: 14px; display: block; }
+    figcaption { display: grid; gap: 2px; text-align: center;
+      small { color: $color-muted; } }
+  }
 
 
   @include below($bp-mobile) {
@@ -160,10 +182,13 @@
     &__grid { grid-template-columns: 1fr; gap: 12px; }
     &__list li { line-height: 1.55; font-size: 14.5px; }
     .persona-card { padding: 16px; gap: 6px; h4 { font-size: 16px; } p { font-size: 14px; line-height: 1.55; } }
-    .tile { padding: 16px; }
-    .tile--wireframe { min-height: 6.5rem; }
-    .tile--hifi { min-height: 8.5rem; font-size: 1rem; margin-bottom: 12px; }
-    .tile--tall { min-height: 11rem; }
+    .tile--hifi { margin-bottom: 12px; }
+    .info-card { padding: 14px; }
+    .wireframe__screen { min-height: 150px; padding: 10px; }
+    &__grid--frames { grid-template-columns: 1fr 1fr; gap: 12px; }
+    &__grid--screens { grid-template-columns: 1fr 1fr; gap: 12px; }
+    .annotated img { height: 210px; }
+    .final-hero img { max-height: 46vh; }
   }
 
   @include reduced-motion {

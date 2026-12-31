@@ -36,6 +36,11 @@ export const projects = [
         'Users trust a visible session length before they press play.',
         'Progress should reward return, not punish absence.',
       ],
+      competitors: [
+        { name: "Meditation giants", note: "Deep libraries, but heavy onboarding and streak pressure." },
+        { name: "Sleep-sound apps", note: "Great audio, weak daytime reset flows." },
+        { name: "Habit trackers", note: "Clear progress, cold and gamified tone." }
+      ],
     },
     painPoints: [
       { title: 'Onboarding overload', severity: 'High', detail: 'Long questionnaires before any value is felt.' },
@@ -43,13 +48,26 @@ export const projects = [
       { title: 'Streak anxiety', severity: 'Medium', detail: 'Broken streaks read as failure and churn users.' },
     ],
     ideate: [
-      'One-tap start with a default 4-minute session.',
-      'Soft sage/cream identity to stand apart from purple wellness clichés.',
-      'Progress shown as a growing ring, never a broken chain.',
+      { title: "One-tap start", detail: "Default 4-minute session, intent chosen after value is felt.", chosen: true },
+      { title: "Questionnaire-first", detail: "Personalise deeply before the first session.", chosen: false },
+      { title: "Streak-led home", detail: "Chain and flame as the hero motivator.", chosen: false }
     ],
     flow: ['Open app', 'Choose intent', 'Session player', 'Reflect', 'Progress'],
-    wireframes: ['Onboarding', 'Home', 'Session player', 'Progress'],
-    hifi: ['Onboarding', 'Home', 'Session player', 'Progress', 'Profile', 'Logo lockups', 'App icon'],
+    wireframes: [
+      { title: "Onboarding", note: 'Low-fi layout: hierarchy, primary action and content order locked before visual design.' },
+      { title: "Home", note: 'Low-fi layout: hierarchy, primary action and content order locked before visual design.' },
+      { title: "Session player", note: 'Low-fi layout: hierarchy, primary action and content order locked before visual design.' },
+      { title: "Progress", note: 'Low-fi layout: hierarchy, primary action and content order locked before visual design.' }
+    ],
+    hifi: [
+      { title: "Onboarding", image: 'onboarding', note: "Photo-led welcome, one promise, one action." },
+      { title: "Home", image: 'home', note: "Today's practice first, intent chips, gentle list." },
+      { title: "Session player", image: 'session-player', note: "Full-bleed nature photo, breath ring, clear time left." },
+      { title: "Progress", image: 'progress', note: "Streak framed gently with weekly rhythm chart." },
+      { title: "Profile", image: 'profile', note: "Membership, reminders and downloads in plain rows." },
+      { title: "Logo lockups", image: 'logo-lockups', note: "Breath-circle mark across light and dark lockups." },
+      { title: "App icon", image: 'app-icon', note: "Recognisable at home-screen size." }
+    ],
     finalDesign: {
       tokens: [
         { name: 'Sage', hex: '#9DB89A' },
@@ -58,8 +76,31 @@ export const projects = [
       ],
       type: 'Display serif for headlines, humanist sans for UI text.',
       components: ['Session card', 'Progress ring', 'Intent chip', 'Player controls'],
-    },
-    variants: ['Dark player', 'Compact home', 'Large-text mode'],
+      typeScale: [
+        { label: "Display", size: "Fraunces 40/44" },
+        { label: "Title", size: "Fraunces 28/32" },
+        { label: "Body", size: "Inter 16/24" },
+        { label: "Caption", size: "Inter 13/18" }
+      ],
+      spacing: "4px base · 20px screen padding · 24px card radius · 44px min touch target",
+      componentDetails: [
+        { name: "Session card", detail: "Photo, length and Play in one glance." },
+        { name: "Progress ring", detail: "Breath circle doubles as completion state." },
+        { name: "Intent chip", detail: "Sleep / Focus / Stress without a filter maze." },
+        { name: "Player controls", detail: "Large, thumb-first, time always visible." }
+      ],
+      screens: [
+        { title: "Onboarding", image: 'onboarding', annotation: "Solves onboarding overload: value before questions." },
+        { title: "Session player", image: 'session-player', annotation: "Solves unclear length: elapsed and remaining always visible." },
+        { title: "Progress", image: 'progress', annotation: "Solves streak anxiety: consistency praised, absence never punished." },
+        { title: "Logo lockups", image: 'logo-lockups', annotation: "Calm identity that stands apart from purple wellness clichés." }
+      ],
+      notes: "Real photography carries the calm; UI stays quiet — one primary action per screen, offline downloads for low-connectivity users."    },
+    variants: [
+      { name: "Dark player", detail: "Night sessions without glare." },
+      { name: "Compact home", detail: "One-hand use on small phones." },
+      { name: "Large-text mode", detail: "Accessibility scaling without layout breakage." }
+    ],
   },
   {
     id: 'savoria',
@@ -82,6 +123,11 @@ export const projects = [
         'PDF menus kill mobile bookings.',
         'A visible “Reserve” action must survive every scroll position.',
       ],
+      competitors: [
+        { name: "Fine-dining sites", note: "Beautiful, but menus hidden in PDFs." },
+        { name: "Booking platforms", note: "Fast tables, zero atmosphere." },
+        { name: "Instagram-first restaurants", note: "Appetising feed, no reservation path." }
+      ],
     },
     painPoints: [
       { title: 'Menu buried in PDF', severity: 'High', detail: 'Unreadable on phones, invisible to search.' },
@@ -89,13 +135,24 @@ export const projects = [
       { title: 'Reservation friction', severity: 'Medium', detail: 'Long forms before a time is even chosen.' },
     ],
     ideate: [
-      'Candlelit, near-black grade with amber accents.',
-      'Menu as designed HTML sections with chef notes.',
-      'Sticky reserve bar with date/time first, details second.',
+      { title: "Atmosphere-first hero", detail: "Candlelit room sells the occasion, Reserve always visible.", chosen: true },
+      { title: "Menu-first home", detail: "Dishes above the fold, story below.", chosen: false },
+      { title: "Chef-led story", detail: "Long editorial scroll before booking.", chosen: false }
     ],
     flow: ['Land on hero', 'Feel the room', 'Read menu', 'Pick date & time', 'Confirm'],
-    wireframes: ['Desktop home', 'Mobile home', 'Menu', 'Reservation'],
-    hifi: ['Desktop home', 'Mobile home', 'Menu', 'Reservation', 'Story / About'],
+    wireframes: [
+      { title: "Desktop home", note: 'Low-fi layout: hierarchy, primary action and content order locked before visual design.' },
+      { title: "Mobile home", note: 'Low-fi layout: hierarchy, primary action and content order locked before visual design.' },
+      { title: "Menu", note: 'Low-fi layout: hierarchy, primary action and content order locked before visual design.' },
+      { title: "Reservation", note: 'Low-fi layout: hierarchy, primary action and content order locked before visual design.' }
+    ],
+    hifi: [
+      { title: "Desktop home", image: 'desktop-home', note: "Dine with intent — hero, proof stats, reserve CTA." },
+      { title: "Mobile home", image: 'mobile-home', note: "Same promise, thumb-first reserve bar." },
+      { title: "Menu page", image: 'menu', note: "Designed HTML menu with dish photography and prices." },
+      { title: "Reservation", image: 'reservation', note: "Date/time first, no card required." },
+      { title: "Story / About", image: 'story', note: "Fire-cooking story with real room photography." }
+    ],
     finalDesign: {
       tokens: [
         { name: 'Near-black', hex: '#171310' },
@@ -104,8 +161,31 @@ export const projects = [
       ],
       type: 'High-contrast display serif, letterspaced small caps for labels.',
       components: ['Sticky reserve bar', 'Menu section', 'Dish card', 'Date picker'],
-    },
-    variants: ['Lunch menu', 'Private dining', 'Gift cards'],
+      typeScale: [
+        { label: "Display", size: "Playfair Display 76/80" },
+        { label: "Title", size: "Playfair Display 40/44" },
+        { label: "Body", size: "Inter 17/26" },
+        { label: "Label", size: "Inter caps 12/16" }
+      ],
+      spacing: "8px base · 72px desktop gutters · 18px card radius · sticky reserve bar",
+      componentDetails: [
+        { name: "Sticky reserve bar", detail: "Date/time first, details second." },
+        { name: "Menu section", detail: "Dish photo, name and price in one row." },
+        { name: "Dish card", detail: "Chef notes without clutter." },
+        { name: "Date picker", detail: "Evening slots, not a calendar maze." }
+      ],
+      screens: [
+        { title: "Desktop home", image: 'desktop-home', annotation: "Solves atmosphere proof before the menu." },
+        { title: "Menu page", image: 'menu', annotation: "Solves PDF burial: readable, searchable, priced." },
+        { title: "Reservation", image: 'reservation', annotation: "Solves friction: six fields, free cancellation stated." },
+        { title: "Mobile home", image: 'mobile-home', annotation: "Reserve survives every scroll position." }
+      ],
+      notes: "Moody photography and amber on near-black; menu reads like a story, reservations take two taps."    },
+    variants: [
+      { name: "Lunch menu", detail: "Lighter grade, faster scanning." },
+      { name: "Private dining", detail: "Group enquiry variant." },
+      { name: "Gift cards", detail: "Occasion-led purchase flow." }
+    ],
   },
   {
     id: 'shopora',
@@ -128,6 +208,11 @@ export const projects = [
         'Delivery and returns answers belong on the product page, not in a footer.',
         'Guest checkout is expected; account walls lose carts.',
       ],
+      competitors: [
+        { name: "Marketplace giants", note: "Endless choice, impersonal product pages." },
+        { name: "Boutique stores", note: "Warm brand, weak filtering and checkout." },
+        { name: "Default WooCommerce themes", note: "Functional, dated, shipping surprises." }
+      ],
     },
     painPoints: [
       { title: 'Category maze', severity: 'High', detail: 'Deep menus hide bestsellers from first-time visitors.' },
@@ -135,13 +220,26 @@ export const projects = [
       { title: 'Slow product pages', severity: 'Medium', detail: 'Heavy galleries stall mobile shoppers.' },
     ],
     ideate: [
-      'Room-first category tiles with lifestyle photography.',
-      'Shipping/returns strip pinned under add-to-cart.',
-      'One-page guest checkout with express payment options.',
+      { title: "Room-first storefront", detail: "Lifestyle tiles by room, bestsellers surfaced early.", chosen: true },
+      { title: "Catalogue-first grid", detail: "All products immediately, filters on top.", chosen: false },
+      { title: "Sale-led home", detail: "Discount banners as the hero.", chosen: false }
     ],
     flow: ['Storefront', 'Shop & filter', 'Product', 'Cart', 'Guest checkout', 'Confirmation'],
-    wireframes: ['Storefront', 'Shop', 'Product', 'Checkout'],
-    hifi: ['Storefront home', 'Shop / category', 'Product page', 'Cart', 'Checkout', 'Mobile storefront', 'WooCommerce admin'],
+    wireframes: [
+      { title: "Storefront", note: 'Low-fi layout: hierarchy, primary action and content order locked before visual design.' },
+      { title: "Shop", note: 'Low-fi layout: hierarchy, primary action and content order locked before visual design.' },
+      { title: "Product", note: 'Low-fi layout: hierarchy, primary action and content order locked before visual design.' },
+      { title: "Checkout", note: 'Low-fi layout: hierarchy, primary action and content order locked before visual design.' }
+    ],
+    hifi: [
+      { title: "Storefront home", image: 'storefront', note: "Autumn Edit hero, category tiles, product row." },
+      { title: "Shop / category", image: 'shop', note: "Filter chips and a six-product grid with ratings." },
+      { title: "Product page", image: 'product', note: "Gallery, size, express checkout, shipping/returns pinned." },
+      { title: "Cart", image: 'cart', note: "Line items, free-shipping state, clear total." },
+      { title: "Checkout", image: 'checkout', note: "Guest checkout, express payment, no account wall." },
+      { title: "Mobile storefront", image: 'mobile-storefront', note: "Same store, thumb-first." },
+      { title: "WooCommerce admin", image: 'admin', note: "Owner view: sales, orders, conversion, low stock." }
+    ],
     finalDesign: {
       tokens: [
         { name: 'Deep teal-charcoal', hex: '#141A1C' },
@@ -150,8 +248,31 @@ export const projects = [
       ],
       type: 'Geometric sans for commerce UI, serif accents for editorial banners.',
       components: ['Product card', 'Filter rail', 'Express checkout', 'Cart drawer'],
-    },
-    variants: ['Sale collection', 'Bundle builder', 'Wishlist'],
+      typeScale: [
+        { label: "Display", size: "Archivo 44/48" },
+        { label: "Title", size: "Archivo 30/34" },
+        { label: "Body", size: "Inter 16/24" },
+        { label: "Price", size: "Archivo 22/26" }
+      ],
+      spacing: "8px base · 18px card radius · 40px page gutters · 44px min touch target",
+      componentDetails: [
+        { name: "Product card", detail: "Photo, rating, price — no hover needed." },
+        { name: "Filter rail", detail: "Room, price and delivery filters." },
+        { name: "Express checkout", detail: "Buy-now beside add-to-cart." },
+        { name: "Cart drawer", detail: "Totals and shipping state always visible." }
+      ],
+      screens: [
+        { title: "Storefront home", image: 'storefront', annotation: "Solves category maze: rooms before product types." },
+        { title: "Product page", image: 'product', annotation: "Solves hidden costs: shipping/returns under add-to-cart." },
+        { title: "Checkout", image: 'checkout', annotation: "Guest-first with express options." },
+        { title: "WooCommerce admin", image: 'admin', annotation: "Owner manages everything in WordPress." }
+      ],
+      notes: "Warm canvas with teal actions; lifestyle photography first, commerce mechanics always honest and visible."    },
+    variants: [
+      { name: "Sale collection", detail: "Discount framing without brand damage." },
+      { name: "Bundle builder", detail: "Room sets with combined pricing." },
+      { name: "Wishlist", detail: "Save-for-later with stock alerts." }
+    ],
   },
   {
     id: 'amora',
@@ -174,6 +295,11 @@ export const projects = [
         'The match moment is the emotional peak — design the whole arc toward it.',
         'Motion should explain the product, not decorate it.',
       ],
+      competitors: [
+        { name: "Swipe giants", note: "Huge pools, swipe fatigue and trust issues." },
+        { name: "Slow-dating apps", note: "Intent-led, but quiet and forgettable promos." },
+        { name: "Social-first dating", note: "Familiar, safety signals buried." }
+      ],
     },
     painPoints: [
       { title: 'Trust deficit', severity: 'High', detail: 'New dating brands are assumed unsafe until proven otherwise.' },
@@ -181,13 +307,28 @@ export const projects = [
       { title: 'Generic promos', severity: 'Medium', detail: 'Stock couples and gradients say nothing memorable.' },
     ],
     ideate: [
-      'Kinetic type: “Find Your Match” assembles from two halves.',
-      'Violet/blush gradient identity with warm photography.',
-      'Trust & safety panel given equal weight to the match screen.',
+      { title: "Kinetic match arc", detail: "Find Your Match assembles toward the match moment.", chosen: true },
+      { title: "Feature-list promo", detail: "Safety and filters as headline claims.", chosen: false },
+      { title: "Couple-story film", detail: "Romance narrative, product shown late.", chosen: false }
     ],
     flow: ['Splash', 'Discover', 'Match moment', 'Chat', 'Safety centre'],
-    wireframes: ['Splash', 'Discover', 'Match', 'Chat'],
-    hifi: ['Storyboard 0s', 'Storyboard 2s', 'Storyboard 4s', 'Storyboard 6s', 'Discover', 'Match', 'Chat'],
+    wireframes: [
+      { title: "Splash", note: 'Low-fi layout: hierarchy, primary action and content order locked before visual design.' },
+      { title: "Discover", note: 'Low-fi layout: hierarchy, primary action and content order locked before visual design.' },
+      { title: "Match", note: 'Low-fi layout: hierarchy, primary action and content order locked before visual design.' },
+      { title: "Chat", note: 'Low-fi layout: hierarchy, primary action and content order locked before visual design.' }
+    ],
+    hifi: [
+      { title: "Storyboard 0s · Hook", image: 'storyboard-0s', note: "Your person is closer than you think." },
+      { title: "Storyboard 2s · Discover", image: 'storyboard-2s', note: "Real people. Real intent." },
+      { title: "Storyboard 4s · Match", image: 'storyboard-4s', note: "It's a match — emotional peak." },
+      { title: "Storyboard 6s · End card", image: 'storyboard-6s', note: "Find Your Match. Amora." },
+      { title: "Discover", image: 'discover', note: "Verified profile, intent stated up front." },
+      { title: "Match", image: 'match', note: "Say hello in one tap." },
+      { title: "Splash", image: 'splash', note: "Brand and promise in one frame." },
+      { title: "Chat", image: 'chat', note: "Quick replies keep first chats comfortable." },
+      { title: "Trust & safety", image: 'safety', note: "Verification, intent, reporting — by design." }
+    ],
     finalDesign: {
       tokens: [
         { name: 'Deep violet', hex: '#1D1424' },
@@ -196,8 +337,31 @@ export const projects = [
       ],
       type: 'Rounded display sans for kinetic type, clean sans for chat UI.',
       components: ['Match burst', 'Profile card', 'Chat bubble', 'Safety badge'],
-    },
-    variants: ['Dark chat', 'Verified badge', 'Icebreaker prompts'],
+      typeScale: [
+        { label: "Kinetic display", size: "Sora 64/68" },
+        { label: "Title", size: "Sora 32/36" },
+        { label: "Body", size: "Inter 16/24" },
+        { label: "Caption", size: "Inter 13/18" }
+      ],
+      spacing: "8px base · 24px card radius · 9:16 storyboard frames · 44px min touch target",
+      componentDetails: [
+        { name: "Match burst", detail: "Heart burst on mutual like." },
+        { name: "Profile card", detail: "Photo, verification, intent." },
+        { name: "Chat bubble", detail: "Quick-reply chips above keyboard." },
+        { name: "Safety badge", detail: "Verified state everywhere it matters." }
+      ],
+      screens: [
+        { title: "Storyboard 4s · Match", image: 'storyboard-4s', annotation: "Peak moment designed first, arc built toward it." },
+        { title: "Discover", image: 'discover', annotation: "Solves trust deficit: verified badge and intent visible." },
+        { title: "Chat", image: 'chat', annotation: "Solves first-message anxiety with prompts." },
+        { title: "Trust & safety", image: 'safety', annotation: "Safety given equal weight to matching." }
+      ],
+      notes: "Kinetic type enters on the beat, hearts burst on match, end card holds with logo and tagline."    },
+    variants: [
+      { name: "Dark chat", detail: "Evening-friendly conversation theme." },
+      { name: "Verified badge", detail: "Trust mark across surfaces." },
+      { name: "Icebreaker prompts", detail: "Conversation starters by interest." }
+    ],
   },
 ];
 

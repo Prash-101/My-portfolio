@@ -22,6 +22,15 @@ describe('projects data', () => {
       expect(project.hifi.length).toBeGreaterThan(0);
       expect(project.finalDesign.tokens.length).toBeGreaterThan(0);
       expect(project.finalDesign.components.length).toBeGreaterThan(0);
+      // V2-rich case study: competitors, chosen direction, real screens.
+      expect(project.research.competitors.length).toBeGreaterThanOrEqual(3);
+      expect(project.ideate.filter((i) => i.chosen)).toHaveLength(1);
+      expect(project.hifi.length).toBeGreaterThanOrEqual(5);
+      for (const screen of project.hifi) expect(screen.image).toBeTruthy();
+      expect(project.finalDesign.screens.length).toBeGreaterThanOrEqual(4);
+      expect(project.finalDesign.typeScale.length).toBeGreaterThanOrEqual(4);
+      expect(project.finalDesign.componentDetails.length).toBeGreaterThanOrEqual(4);
+      expect(project.variants[0].detail).toBeTruthy();
     }
   });
 

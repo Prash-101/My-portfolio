@@ -91,6 +91,12 @@ test('work layer reveals case studies horizontally before diving on', async ({ p
   }
   const amora = await page.locator('[data-project="amora"]').boundingBox();
   expect(amora.x + amora.width).toBeLessThanOrEqual(vw + 1);
+  // Last stop fills the track: no empty peek gap on the right.
+  // Mobile Amora grows to full track width; desktop last pair is flush.
+  const trackRight = await page.locator('.work-layer__viewport')
+    .evaluate((el) => el.getBoundingClientRect().right);
+  expect(trackRight - (amora.x + amora.width)).toBeLessThan(24);
+  expect(trackRight - (amora.x + amora.width)).toBeGreaterThanOrEqual(-1);
 
   await dive(page); // now the main dive continues
   expect(await currentLayer(page)).toBe('services');
@@ -99,6 +105,14 @@ test('work layer reveals case studies horizontally before diving on', async ({ p
   for (let i = 0; i < stops + 1; i += 1) {
     await surface(page);
     expect(await currentLayer(page)).toBe('work');
+  }
+  if (mobile) {
+    // Back at the first stop the 1 + 1/4 peek geometry is restored.
+    const auraBack = await page.locator('[data-project="aura"]').boundingBox();
+    const savoriaBack = await page.locator('[data-project="savoria"]').boundingBox();
+    expect(auraBack.width).toBeLessThan(vw * 0.85);
+    expect((vw - savoriaBack.x) / savoriaBack.width).toBeGreaterThan(0.15);
+    expect((vw - savoriaBack.x) / savoriaBack.width).toBeLessThan(0.35);
   }
   await surface(page);
   expect(await currentLayer(page)).toBe('about');
@@ -183,6 +197,18 @@ test('case-study box expands in place, scrolls internally, collapses back', asyn
   await expect(expanded).toBeVisible();
   await expect(expanded.getByText('01 · Research')).toBeVisible();
   await expect(expanded.getByText('07 · Final design')).toBeVisible();
+  await expect(expanded.getByText('Competitor snapshot')).toBeVisible();
+  await expect(expanded.getByText('Final screens, annotated')).toBeVisible();
+  // Hi-fi masonry shows real screen images that actually load.
+  const hifiImgs = expanded.locator('.tile--hifi img');
+  expect(await hifiImgs.count()).toBeGreaterThanOrEqual(5);
+  await hifiImgs.first().scrollIntoViewIfNeeded();
+  await expect.poll(() => hifiImgs.first().evaluate((el) => el.complete && el.naturalWidth > 0)).toBe(true);
+  // Tap-to-enlarge shows the real screen in the lightbox.
+  await hifiImgs.first().click();
+  await expect(page.locator('.enlarged-screen img')).toBeVisible();
+  await page.keyboard.press('Escape');
+  await expect(page.locator('.enlarged-screen')).toBeHidden();
 
   // Scrolling inside the expanded box must not change the layer.
   await expanded.hover();

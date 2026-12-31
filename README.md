@@ -39,7 +39,9 @@ First e2e run only: `npx playwright install chromium` to fetch the browser.
   then ease back. Pointer movement adds subtle parallax.
 - **Work layer goes horizontal first.** Desktop shows two case-study
   blocks (3 pair stops); mobile shows one full block plus a 1/4 peek
-  of the next (4 stops, so every case study is fully shown). Scrolling
+  of the next (4 stops, so every case study is fully shown; at the
+  last stop the final block grows to cover the full track width).
+  Scrolling
   slides the track; only after the last stop does the next scroll dive
   to Services. Scrolling up reverses the exact path.
 - **Scrollable content finishes first.** If a layer's content overflows
@@ -51,9 +53,13 @@ First e2e run only: `npx playwright install chromium` to fetch the browser.
   through every layer in reverse (Work horizontal included) at
   100ms/step with particle bursts; any scroll/tap/key interrupts it.
 - **Case studies expand, they don't modal.** Clicking a block grows the
-  box itself to fill the viewport; the full process (research → pain
-  points → ideate → user flow → wireframes → masonry hi-fi → final
-  design) scrolls inside it. Collapse shrinks it back into its slot.
+  box itself to fill the viewport; the full V2 process (research with
+  personas/competitor snapshot/insights → pain points → ideate with
+  chosen direction → user flow → wireframes → masonry hi-fi with real
+  final screens, tap-to-enlarge → final design + design system,
+  annotated screens, variants) scrolls inside it. Screen imagery lives
+  in `src/assets/case-studies/<project>/*.webp`, cropped from the
+  final-design boards. Collapse shrinks it back into its slot.
 - **Background never scrolls.** While a box is expanded, dive input is
   locked, body scroll is frozen, and the sheet uses
   `overscroll-behavior: contain` — reading can't drag the layer behind.

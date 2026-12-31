@@ -10,6 +10,14 @@ describe('CaseStudyExpanded', () => {
       expect(wrapper.text()).toContain(heading);
     }
     expect(wrapper.text()).toContain('Concept project');
+    expect(wrapper.text()).toContain('Competitor snapshot');
+    expect(wrapper.text()).toContain('Chosen direction');
+    expect(wrapper.text()).toContain('Typography scale');
+    expect(wrapper.text()).toContain('Final screens, annotated');
+    // Real screen imagery, not summary tiles.
+    const imgs = wrapper.findAll('.tile--hifi img');
+    expect(imgs.length).toBeGreaterThanOrEqual(5);
+    for (const img of imgs) expect(img.attributes('src')).toContain('.webp');
   });
 
   it('emits collapse from the button and from Escape', async () => {
