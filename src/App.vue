@@ -14,7 +14,7 @@
  * All navigation rules live in useLayerDive; this file only feeds it
  * input and reacts to what moved.
  */
-import { computed, defineAsyncComponent, onBeforeUnmount, onMounted, ref } from 'vue';
+import { computed, defineAsyncComponent, onBeforeUnmount, onMounted, ref, watch } from 'vue';
 import ParticleCanvas from '@/components/ParticleCanvas/ParticleCanvas.vue';
 import LayerShell from '@/components/LayerShell/LayerShell.vue';
 import HeroLayer from '@/components/HeroLayer/HeroLayer.vue';
@@ -32,10 +32,13 @@ const ProcessLayer = defineAsyncComponent(
 const ContactLayer = defineAsyncComponent(
   () => import('@/components/ContactLayer/ContactLayer.vue'),
 );
-const CaseStudyExpanded = defineAsyncComponent(
-  () => import('@/components/CaseStudyExpanded/CaseStudyExpanded.vue'),
-);
+const loadCaseStudyExpanded = () => import('@/components/CaseStudyExpanded/CaseStudyExpanded.vue');
+const CaseStudyExpanded = defineAsyncComponent(loadCaseStudyExpanded);
 import ScrollHint from '@/components/ScrollHint/ScrollHint.vue';
+import auraHero from '@/assets/projects/aura.jpg';
+import savoriaHero from '@/assets/projects/savoria.jpg';
+import shoporaHero from '@/assets/projects/shopora.jpg';
+import amoraHero from '@/assets/projects/amora.jpg';
 import { layers } from '@/data/content.js';
 import { useLayerDive } from '@/composables/useLayerDive.js';
 import { useScrollLock } from '@/composables/useScrollLock.js';
@@ -267,6 +270,27 @@ function collapseProject() {
   }, 520);
 }
 
+/**
+ * Preload the expanded case-study chunk + hero photos as soon as the
+ * visitor reaches Work, so the first tap doesn't pay chunk download /
+ * image decode inside the opening animation.
+ */
+let expandedPreloaded = false;
+watch(() => dive.currentLayer.value.id, (id) => {
+  if (id !== 'work' || expandedPreloaded) return;
+  expandedPreloaded = true;
+  const preload = () => {
+    loadCaseStudyExpanded();
+    for (const src of [auraHero, savoriaHero, shoporaHero, amoraHero]) {
+      const img = new Image();
+      img.src = src;
+      img.decode?.().catch(() => {});
+    }
+  };
+  // Immediately, not idle: the tap often follows within a second.
+  preload();
+});
+
 onMounted(() => {
   window.addEventListener('wheel', onWheel, { passive: false });
   window.addEventListener('pointerdown', interruptAscent);
@@ -287,7 +311,7 @@ onBeforeUnmount(() => {
 
 <template>
   <main class="app" :class="{ 'is-ascending': ascending }" :data-current-layer="dive.currentLayer.value.id">
-    <ParticleCanvas :burst="particleBurst" :direction="dive.direction.value" />
+    <ParticleCanvas :burst="particleBurst" :direction="dive.direction.value" :paused="Boolean(expandedProject)" />
 
     <LayerShell
       v-for="(layer, index) in layers"

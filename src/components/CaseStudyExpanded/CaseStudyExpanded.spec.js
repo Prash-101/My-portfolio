@@ -20,6 +20,18 @@ describe('CaseStudyExpanded', () => {
     for (const img of imgs) expect(img.attributes('src')).toContain('.webp');
   });
 
+  it('scrolls in an inner region and lazy-loads below-fold screens', () => {
+    const wrapper = mount(CaseStudyExpanded, { props: { project: getProject('aura') } });
+    const scroll = wrapper.find('.case-study-expanded__scroll');
+    expect(scroll.exists()).toBe(true);
+    expect(scroll.attributes('data-scroll-chain')).toBeDefined();
+    expect(wrapper.find('.case-study-expanded__photo').attributes('decoding')).toBe('async');
+    for (const img of wrapper.findAll('.tile--hifi img')) {
+      expect(img.attributes('loading')).toBe('lazy');
+      expect(img.attributes('decoding')).toBe('async');
+    }
+  });
+
   it('emits collapse from the button and from Escape', async () => {
     const wrapper = mount(CaseStudyExpanded, { props: { project: getProject('aura') } });
     await wrapper.get('.case-study-expanded__collapse').trigger('click');

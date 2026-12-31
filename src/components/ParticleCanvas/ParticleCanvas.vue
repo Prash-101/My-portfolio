@@ -24,6 +24,9 @@ import {
 const props = defineProps({
   burst: { type: Number, default: 0 },
   direction: { type: Number, default: 1 },
+  /** Pause while a case study is expanded: the field sits behind the
+   *  sheet, so drawing it only steals frames from open/scroll. */
+  paused: { type: Boolean, default: false },
 });
 const canvasRef = ref(null);
 let ctx = null, particles = [], velocity = 0, rafId = null, running = true;
@@ -101,7 +104,7 @@ function draw(dtScale = 1) {
 
 function frame(timestamp) {
   rafId = requestAnimationFrame(frame);
-  if (!running) { lastTimestamp = null; return; }
+  if (!running || props.paused) { lastTimestamp = null; return; }
   const dt = lastTimestamp === null ? 16.667 : timestamp - lastTimestamp;
   lastTimestamp = timestamp;
   const scale = clampFrameScale(dt);
@@ -127,6 +130,10 @@ function onFocus() { resetField(); }
 function onPageShow() { running = !document.hidden; resetField(); }
 function onOrientation() { requestAnimationFrame(resize); }
 
+watch(() => props.paused, (paused) => {
+  // Clear + reset so resuming never replays stale trails.
+  if (paused) resetField();
+});
 watch(() => props.burst, () => {
   if (reducedMotion || document.hidden) return;
   const next = burstVelocity(velocity, props.direction);

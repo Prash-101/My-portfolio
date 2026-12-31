@@ -12,26 +12,51 @@
 .case-study-expanded {
   position: fixed;
   left: 3vw; top: 3vh; width: 94vw; height: 94vh;
-  transition: left .52s cubic-bezier(.22,.9,.24,1), top .52s cubic-bezier(.22,.9,.24,1), width .52s cubic-bezier(.22,.9,.24,1), height .52s cubic-bezier(.22,.9,.24,1), border-radius .52s;
-  will-change: left, top, width, height;
+  /* Transform-only FLIP (see CaseStudyExpanded.vue): layout happens
+     once at final geometry; only transform animates, so opening
+     never reflows this huge sheet frame by frame. */
+  transform-origin: 0 0;
+  transition: transform .52s cubic-bezier(.22,.9,.24,1), clip-path .52s cubic-bezier(.22,.9,.24,1);
+  &.is-animating {
+    will-change: transform, clip-path;
+    /* Solid fill + no shadow while growing: gradient/shadow repaint
+       of the huge sheet is pure cost mid-animation. */
+    background: var(--card-bg);
+    box-shadow: none;
+  }
   border-radius: 28px;
   border: 1px solid $color-line;
-  box-shadow: 0 40px 120px rgba(0,0,0,.65);
+  box-shadow: 0 24px 64px rgba(0,0,0,.55);
   z-index: $z-expanded;
-  overflow-y: auto;
-  overscroll-behavior: contain;
-  touch-action: pan-y;
-  @include no-scrollbar;
-  padding: clamp(28px, 5vw, 56px);
-  padding-bottom: calc(clamp(28px, 5vw, 56px) + env(safe-area-inset-bottom));
-  display: grid;
-  gap: 0;
-  align-content: start;
+  overflow: hidden;
+  contain: layout paint;
   background:
     radial-gradient(90% 34% at 85% 0%, var(--card-accent) 0%, transparent 42%),
     linear-gradient(170deg, var(--card-bg), #111112 55%);
   outline: none;
   color: $color-text;
+
+  /* Inner scroll region at final layout, revealed by the clip as
+     the box grows. Scrolling unlocks once grown; overscroll
+     containment keeps the frozen background layer still. */
+  &__scroll {
+    height: 100%;
+    overflow: hidden;
+    padding: clamp(28px, 5vw, 56px);
+    padding-bottom: calc(clamp(28px, 5vw, 56px) + env(safe-area-inset-bottom));
+    display: grid;
+    grid-template-columns: minmax(0, 1fr);
+    gap: 0;
+    align-content: start;
+    @include no-scrollbar;
+    > * { min-width: 0; }
+  }
+  &.is-grown &__scroll {
+    overflow-y: auto;
+    overscroll-behavior: contain;
+    touch-action: pan-y;
+    -webkit-overflow-scrolling: touch;
+  }
 
   // V2 .modal-close: sticky, always reachable (incl. at the bottom).
   &__collapse {
@@ -44,8 +69,7 @@
     padding: 10px 18px;
     font-size: 13px;
     line-height: 1;
-    background: rgba(17, 17, 18, .82);
-    backdrop-filter: blur(8px);
+    background: rgba(17, 17, 18, .94);
     margin-bottom: -44px;
   }
 
@@ -82,7 +106,11 @@
     border: 1px solid $color-line;
   }
 
-  section { display: grid; gap: 14px; align-content: start; }
+  section {
+    display: grid; gap: 14px; align-content: start;
+    content-visibility: auto;
+    contain-intrinsic-size: auto 720px;
+  }
   // V2 h4.sec numbered section heads
   .sec {
     font-size: clamp(24px, 3.4vw, 34px);
@@ -203,7 +231,8 @@
   }
   @include below($bp-mobile) {
     border-radius: 20px;
-    padding: calc(18px + env(safe-area-inset-top)) 18px calc(30px + env(safe-area-inset-bottom));
+    box-shadow: 0 16px 40px rgba(0,0,0,.5);
+    &__scroll { padding: calc(18px + env(safe-area-inset-top)) 18px calc(30px + env(safe-area-inset-bottom)); }
     h2 { font-size: 40px; }
     .eyebrow { font-size: 10px; letter-spacing: .18em; }
     &__tagline { font-size: 15.5px; }
@@ -225,21 +254,23 @@
   @include reduced-motion { animation: none; }
 }
 
-/* Details stagger in while the box grows — ALL children, so the
-   final section/footer can never stay invisible (the blank-bottom bug). */
-.case-study-expanded > * { opacity: 0; transform: translateY(10px); transition: opacity .38s ease, transform .38s ease; }
-.case-study-expanded > .case-study-expanded__header,
-.case-study-expanded > .case-study-expanded__collapse { opacity: 1; transform: none; }
-@for $i from 2 through 16 {
-  .case-study-expanded.is-grown > *:nth-child(#{$i}) {
-    opacity: 1; transform: none; transition-delay: #{0.04 + ($i - 2) * 0.04}s;
+/* Details fade in while the box grows. Opacity-only and limited to
+   the first sections (the rest sit below the fold); the grown state
+   forces every child opaque so nothing can stay invisible at the
+   bottom (the old blank-bottom bug). */
+.case-study-expanded__scroll > * { opacity: 0; transition: opacity .32s ease; }
+.case-study-expanded__scroll > .case-study-expanded__header,
+.case-study-expanded__scroll > .case-study-expanded__collapse { opacity: 1; }
+@for $i from 2 through 5 {
+  .case-study-expanded.is-grown .case-study-expanded__scroll > *:nth-child(#{$i}) {
+    transition-delay: #{0.05 + ($i - 2) * 0.05}s;
   }
 }
-.case-study-expanded.is-grown > * { opacity: 1; transform: none; }
-.case-study-expanded.is-closing > *:not(.case-study-expanded__header):not(.case-study-expanded__collapse) {
-  opacity: 0; transform: translateY(6px); transition-delay: 0s; transition-duration: .18s;
+.case-study-expanded.is-grown .case-study-expanded__scroll > * { opacity: 1; }
+.case-study-expanded.is-closing .case-study-expanded__scroll > *:not(.case-study-expanded__header):not(.case-study-expanded__collapse) {
+  opacity: 0; transition-delay: 0s; transition-duration: .16s;
 }
 @media (prefers-reduced-motion: reduce) {
   .case-study-expanded { transition: none; }
-  .case-study-expanded > * { opacity: 1; transition: none; }
+  .case-study-expanded__scroll > * { opacity: 1; transition: none; }
 }

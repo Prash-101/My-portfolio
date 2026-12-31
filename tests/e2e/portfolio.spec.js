@@ -284,7 +284,7 @@ test('expanded case study bottom: final section visible, no blank void, no dive'
   await page.getByRole('button', { name: 'Read Aura case study' }).click();
   const expanded = page.locator('[data-expanded="aura"]');
   await page.waitForTimeout(900);
-  await expanded.evaluate((el) => { el.scrollTop = el.scrollHeight; });
+  await expanded.locator('.case-study-expanded__scroll').evaluate((el) => { el.scrollTop = el.scrollHeight; });
   await page.waitForTimeout(600);
   // Regression: stagger CSS once left child 11 (Final design) at
   // opacity 0 — a huge blank bottom. It must be fully opaque.
@@ -438,4 +438,28 @@ test('particles never elongate across resize, minimize/restore, or ascent', asyn
   await page.waitForTimeout(600);
   const shot2 = await canvas.screenshot();
   expect(shot1.equals(shot2)).toBe(false);
+});
+
+test('expanded opening is transform-only FLIP and settles fast', async ({ page }) => {
+  await dive(page); await dive(page); // work (chunk preloads here)
+  await page.waitForTimeout(600);
+  const startedAt = Date.now();
+  await page.getByRole('button', { name: 'Read Aura case study' }).click();
+  const expanded = page.locator('[data-expanded="aura"]');
+  await expect(expanded).toHaveClass(/is-grown/);
+  // Grown class lands within a frame or two; full 520ms transition
+  // must not be blocked by chunk load / layout thrash.
+  expect(Date.now() - startedAt).toBeLessThan(900);
+  const transition = await expanded.evaluate((el) => getComputedStyle(el).transitionProperty);
+  expect(transition).toContain('transform');
+  expect(transition).not.toContain('width');
+  expect(transition).not.toContain('height');
+  // Particles pause behind the expanded sheet.
+  const canvasData = () => page.locator('[data-testid="particle-canvas"]')
+    .evaluate((el) => el.toDataURL());
+  const canvasShot1 = await canvasData();
+  await page.waitForTimeout(500);
+  expect(await canvasData()).toBe(canvasShot1);
+  await page.getByRole('button', { name: /Collapse/ }).click();
+  await expect(expanded).toBeHidden();
 });

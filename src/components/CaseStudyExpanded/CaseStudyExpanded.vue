@@ -40,19 +40,52 @@ const props = defineProps({
   closing: { type: Boolean, default: false },
 });
 const grown = ref(false);
-const flipStyle = computed(() => {
+/**
+ * Below-fold sections (02-07 + footer) mount only after the grow
+ * finishes: laying out the full sheet (masonry, grids, 20+ images)
+ * inside the opening animation was the main mobile long-task source,
+ * and scrolling is locked during the grow anyway. No origin (tests /
+ * reduced motion) renders everything immediately.
+ */
+const detailsStage = ref(props.origin ? 0 : 2);
+let detailsTimer = null;
+/** True while the FLIP transition runs (will-change only then). */
+const animating = ref(true);
+let settleTimer = null;
+
+/**
+ * Compositor-only FLIP: the sheet is laid out ONCE at its final
+ * geometry; opening animates only `transform: translate` +
+ * `clip-path: inset()` from the card rect, so the box visibly
+ * expands and details are revealed with no layout, no scaling
+ * re-raster, and no text squash. (Animating left/top/width/height
+ * forced full layout + masonry reflow every frame; scaling the
+ * huge sheet forced re-raster every frame — both lagged on mobile.)
+ */
+function finalGeometry() {
+  const mobile = window.innerWidth <= 820;
+  const width = mobile ? window.innerWidth - 16 : Math.min(1040, window.innerWidth * 0.94);
+  const top = mobile ? 8 : window.innerHeight * 0.03;
+  return { left: (window.innerWidth - width) / 2, top, width, height: window.innerHeight - top * 2 };
+}
+const flip = computed(() => {
   const o = props.origin;
-  if (!o) return {};
-  if (grown.value && !props.closing) {
-    // V2 modal-sheet geometry: centred, min(1040px, 94vw), 4vh top.
-    const mobile = window.innerWidth <= 820;
-    const width = mobile ? window.innerWidth - 16 : Math.min(1040, window.innerWidth * 0.94);
-    const my = mobile ? 8 : window.innerHeight * 0.03;
-    return { left: `${(window.innerWidth - width) / 2}px`, top: `${my}px`, width: `${width}px`, height: `${window.innerHeight - my * 2}px` };
-  }
-  return { left: `${o.left}px`, top: `${o.top}px`, width: `${o.width}px`, height: `${o.height}px` };
+  const f = finalGeometry();
+  const base = { left: `${f.left}px`, top: `${f.top}px`, width: `${f.width}px`, height: `${f.height}px` };
+  if (!o || (grown.value && !props.closing)) return { outer: base, inner: {} };
+  const radius = window.innerWidth <= 820 ? 20 : 28;
+  return {
+    outer: {
+      ...base,
+      transform: `translate(${o.left - f.left}px, ${o.top - f.top}px)`,
+      clipPath: `inset(0 ${Math.max(0, f.width - o.width)}px ${Math.max(0, f.height - o.height)}px 0 round ${radius}px)`,
+    },
+    inner: {},
+  };
 });
-watch(() => props.closing, (c) => { if (c) grown.value = false; });
+watch(() => props.closing, (c) => {
+  if (c) { grown.value = false; animating.value = true; }
+});
 const emit = defineEmits(['collapse']);
 
 /** Hi-fi tile currently enlarged in the lightbox, or null. */
@@ -71,22 +104,32 @@ function onKeydown(event) {
 onMounted(() => {
   window.addEventListener('keydown', onKeydown);
   requestAnimationFrame(() => requestAnimationFrame(() => { grown.value = true; }));
+  // Drop will-change once settled so the huge sheet doesn't hold a
+  // permanent compositor layer while scrolling.
+  settleTimer = setTimeout(() => { animating.value = false; }, 600);
+  if (detailsStage.value === 0) {
+    // Two stages so no single mount lays out the whole sheet at once.
+    detailsTimer = setTimeout(() => {
+      detailsStage.value = 1;
+      detailsTimer = setTimeout(() => { detailsStage.value = 2; }, 180);
+    }, 540);
+  }
   sheetRef.value?.focus();
 });
-onBeforeUnmount(() => window.removeEventListener('keydown', onKeydown));
+onBeforeUnmount(() => { clearTimeout(settleTimer); clearTimeout(detailsTimer); window.removeEventListener('keydown', onKeydown); });
 </script>
 
 <template>
   <article
     ref="sheetRef"
     class="case-study-expanded"
-    :class="{ 'is-grown': grown && !closing, 'is-closing': closing }"
-    :style="{ '--card-bg': project.palette.bg, '--card-accent': project.palette.accent, ...flipStyle }"
+    :class="{ 'is-grown': grown && !closing, 'is-closing': closing, 'is-animating': animating }"
+    :style="{ '--card-bg': project.palette.bg, '--card-accent': project.palette.accent, ...flip.outer }"
     :data-expanded="project.id"
-    data-scroll-chain
     tabindex="-1"
     :aria-label="`${project.name} case study`"
   >
+   <div class="case-study-expanded__scroll" data-scroll-chain :style="flip.inner">
     <BaseButton class="case-study-expanded__collapse" aria-label="Collapse case study" @click.stop="$emit('collapse')">
       Collapse ✕
     </BaseButton>
@@ -99,7 +142,7 @@ onBeforeUnmount(() => window.removeEventListener('keydown', onKeydown));
         <li><strong>Role</strong> {{ project.role }}</li>
         <li v-for="item in project.deliverables" :key="item">{{ item }}</li>
       </ul>
-      <img class="case-study-expanded__photo" :src="images[project.id]" :alt="`${project.name} design`" />
+      <img class="case-study-expanded__photo" fetchpriority="high" decoding="async" :src="images[project.id]" :alt="`${project.name} design`" />
     </header>
 
     <section aria-label="Research">
@@ -126,6 +169,7 @@ onBeforeUnmount(() => window.removeEventListener('keydown', onKeydown));
       </div>
     </section>
 
+    <template v-if="detailsStage >= 1">
     <section aria-label="Pain points">
       <h3 class="sec"><span class="sec__no">02</span> · Pain points</h3>
       <PainPointList :items="project.painPoints" />
@@ -165,6 +209,8 @@ onBeforeUnmount(() => window.removeEventListener('keydown', onKeydown));
       </div>
     </section>
 
+    </template>
+    <template v-if="detailsStage >= 2">
     <section aria-label="Hi-fi design">
       <h3 class="sec"><span class="sec__no">06</span> · Hi-fi design</h3>
       <p class="case-study-expanded__hint">Real final screens from the design boards — tap any screen to enlarge.</p>
@@ -176,7 +222,7 @@ onBeforeUnmount(() => window.removeEventListener('keydown', onKeydown));
           class="tile tile--hifi"
           @click="enlargedTile = screen"
         >
-          <img :src="screenSrc(screen.image)" :alt="`${project.name} — ${screen.title}`" loading="lazy" />
+          <img :src="screenSrc(screen.image)" :alt="`${project.name} — ${screen.title}`" loading="lazy" decoding="async" />
           <span class="tile__caption"><strong>{{ screen.title }}</strong><small>{{ screen.note }}</small></span>
         </button>
       </MasonryGrid>
@@ -186,7 +232,7 @@ onBeforeUnmount(() => window.removeEventListener('keydown', onKeydown));
       <h3 class="sec"><span class="sec__no">07</span> · Final design</h3>
       <div class="final-hero">
         <button type="button" class="final-hero__screen" @click="enlargedTile = project.finalDesign.screens[0]">
-          <img :src="screenSrc(project.finalDesign.screens[0].image)" :alt="`${project.name} final design — ${project.finalDesign.screens[0].title}`" loading="lazy" />
+          <img :src="screenSrc(project.finalDesign.screens[0].image)" :alt="`${project.name} final design — ${project.finalDesign.screens[0].title}`" loading="lazy" decoding="async" />
         </button>
         <div class="final-hero__side">
           <span class="final-hero__float"><small>Role</small><b>{{ project.role }}</b></span>
@@ -232,7 +278,7 @@ onBeforeUnmount(() => window.removeEventListener('keydown', onKeydown));
           v-for="screen in project.finalDesign.screens" :key="screen.image"
           type="button" class="annotated" @click="enlargedTile = screen"
         >
-          <img :src="screenSrc(screen.image)" :alt="`${project.name} — ${screen.title}`" loading="lazy" />
+          <img :src="screenSrc(screen.image)" :alt="`${project.name} — ${screen.title}`" loading="lazy" decoding="async" />
           <span><strong>{{ screen.title }}</strong><small>{{ screen.annotation }}</small></span>
         </button>
       </div>
@@ -250,6 +296,8 @@ onBeforeUnmount(() => window.removeEventListener('keydown', onKeydown));
       <p>{{ project.name }} · Concept project</p>
       <BaseButton aria-label="Back to work" @click.stop="$emit('collapse')">Back to work ✕</BaseButton>
     </footer>
+    </template>
+   </div>
 
     <Lightbox
       :open="Boolean(enlargedTile)"
