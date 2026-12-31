@@ -7,19 +7,22 @@
 
 // Palette — dark minimal elegant (near-black charcoal, warm off-white,
 // one restrained champagne accent). Approved portfolio direction.
-$color-bg: #0b0b0d;
-$color-panel: #141417;
-$color-panel-soft: #1b1b1f;
-$color-text: #f2ede3;
-$color-muted: #a8a29a;
-$color-accent: #c9a96a;
-$color-accent-soft: rgba(201, 169, 106, 0.16);
-$color-line: rgba(242, 237, 227, 0.12);
+$color-bg: #0c0b09;
+$color-panel: #14120e;
+$color-panel-soft: #141210;
+$color-text: #f3ead9;
+$color-muted: #b8ab93;
+$color-faint: #7d7260;
+$color-accent: #d8b978;
+$color-accent-2: #f0d9a4;
+$color-accent-soft: rgba(216, 185, 120, 0.08);
+$color-line: rgba(216, 185, 120, 0.22);
+$color-card: rgba(243, 234, 217, 0.045);
 
 // Typography
-$font-display: 'Clash Display', 'Archivo', system-ui, sans-serif;
-$font-body: 'Satoshi', 'Inter', system-ui, sans-serif;
-$font-mono: 'JetBrains Mono', ui-monospace, monospace;
+$font-display: 'Bricolage Grotesque', system-ui, sans-serif;
+$font-body: 'Manrope', system-ui, sans-serif;
+$font-mono: 'IBM Plex Mono', ui-monospace, monospace;
 
 // Spacing scale (4px base)
 $space-1: 0.25rem;
@@ -44,7 +47,7 @@ $dive-easing: cubic-bezier(0.22, 0.9, 0.24, 1);
 $expand-duration: 520ms;
 
 // Breakpoints
-$bp-mobile: 640px;
+$bp-mobile: 820px;
 $bp-tablet: 960px;
 
 // Z-index scale

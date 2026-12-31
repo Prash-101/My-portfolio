@@ -1,58 +1,10 @@
-@use '../../styles/variables' as *;
-@use '../../styles/mixins' as *;
-
-.case-study-card {
-  // Exactly two blocks visible on the Work layer (minus the track gap).
-  flex: 0 0 calc(50% - #{$space-3});
-  min-height: 24rem;
-  display: flex;
-  flex-direction: column;
-  gap: $space-3;
-  padding: $space-6;
-  border-radius: $radius-lg;
-  border: 1px solid $color-line;
-  background:
-    radial-gradient(120% 90% at 80% 0%, var(--card-accent) 0%, transparent 42%),
-    linear-gradient(165deg, var(--card-bg), $color-panel);
-
-  &__category {
-    @include eyebrow;
-    color: var(--card-accent);
-  }
-
-  &__name {
-    font-size: clamp(1.9rem, 4vw, 2.8rem);
-  }
-
-  &__tagline {
-    flex: 1;
-  }
-
-  &__deliverables {
-    display: flex;
-    flex-wrap: wrap;
-    gap: $space-2;
-  }
-
-  &__foot {
-    display: flex;
-    align-items: center;
-    justify-content: space-between;
-    gap: $space-3;
-    flex-wrap: wrap;
-  }
-
-  &__badge {
-    font-family: $font-mono;
-    font-size: 0.68rem;
-    letter-spacing: 0.14em;
-    text-transform: uppercase;
-    color: var(--card-accent);
-  }
-
-
-  @include below($bp-mobile) {
-    min-height: 20rem;
-    padding: $space-4;
-  }
-}
+@use '../../styles/variables' as *;@use '../../styles/mixins' as *;
+.case-study-card{flex:0 0 calc((100% - 18px)/2);display:flex;flex-direction:column;border-radius:20px;border:1px solid rgba(216,185,120,.16);background:$color-card;overflow:hidden;transition:border-color .25s;
+ &:hover{border-color:$color-accent}
+ &__photo{flex:1;min-height:0;width:100%;object-fit:cover;object-position:top;filter:saturate(.88)}
+ &__body{padding:18px 20px 20px;display:grid;gap:8px}
+ &__tag{font-family:$font-mono;font-size:10px;letter-spacing:.18em;text-transform:uppercase;color:$color-accent}
+ h3{font-size:clamp(22px,3vw,30px)}
+ &__tagline{font-size:14px;line-height:1.55}
+ &__open{justify-self:start;color:$color-accent;font-size:12.5px;font-weight:600;padding:4px 0}}
+@include below($bp-mobile){.case-study-card{flex-basis:calc((100% - 12px)/2);h3{font-size:19px}&__tagline{font-size:12.5px}&__tag{font-size:8.5px}}}

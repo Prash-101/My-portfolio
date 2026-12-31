@@ -18,49 +18,24 @@ export const profile = {
 };
 
 export const skills = [
-  'HTML',
-  'CSS / SCSS',
-  'JavaScript',
-  'Vue.js',
-  'jQuery',
-  'Elementor / WordPress',
-  'UI Design',
-  'UX Research',
-  'Wireframing',
-  'Responsive Design',
-  'Logo Design',
-  'Banner Design',
+  'UI Design','UX Research','Wireframing','Responsive Design','HTML','CSS/SCSS',
+  'JavaScript','Vue.js','jQuery','WordPress/Elementor','Logo Design','Banner Design',
 ];
 
 export const services = [
-  {
-    title: 'Logo & Brand Design',
-    detail: 'Identities with a system behind them — lockups, icons, tokens.',
-  },
-  {
-    title: 'Social Media Design',
-    detail: 'Campaign banners and templates that stay on-brand at speed.',
-  },
-  {
-    title: 'Landing Page & Website Design',
-    detail: 'Conversion-led pages, including WooCommerce storefronts.',
-  },
-  {
-    title: 'Mobile App Design',
-    detail: 'Complete flows from research and wireframes to hi-fi UI.',
-  },
-  {
-    title: 'Motion Graphics',
-    detail: 'Kinetic promos and micro-interactions that explain the product.',
-  },
+  { title: 'Logo Design', detail: 'Identities with a system behind them — lockups, icons, tokens.' },
+  { title: 'Social Banners', detail: 'Campaign banners and templates that stay on-brand at speed.' },
+  { title: 'Landing Pages', detail: 'Conversion-led pages that sell one clear next step.' },
+  { title: 'Website Design', detail: 'Complete sites, including WooCommerce storefronts.' },
+  { title: 'Mobile App Design', detail: 'Complete flows from research and wireframes to hi-fi UI.' },
+  { title: 'Motion Graphics', detail: 'Kinetic promos and micro-interactions that explain the product.' },
 ];
 
 export const processSteps = [
-  { title: 'Research', detail: 'Personas, competitors and the pains worth solving first.' },
-  { title: 'Ideate', detail: 'Directions sketched fast, one chosen with a stated rationale.' },
-  { title: 'Wireframe', detail: 'Flows and low-fi screens before any visual commitment.' },
-  { title: 'Hi-fi Design', detail: 'Complete screens with real content — no placeholder bars.' },
-  { title: 'Build & Test', detail: 'Pixel-perfect frontend, unit + e2e tests, device checks.' },
+  { title: 'Discover', detail: 'Personas, competitors and the pains worth solving first.' },
+  { title: 'Define', detail: 'Directions sketched fast, one chosen with a stated rationale.' },
+  { title: 'Design', detail: 'Flows, wireframes and complete hi-fi screens with real content.' },
+  { title: 'Build & polish', detail: 'Pixel-perfect frontend, unit + e2e tests, device checks.' },
 ];
 
 /** Layer order for the dive. Index in this array = depth. */

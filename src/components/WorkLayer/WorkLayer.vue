@@ -22,7 +22,7 @@ const emit = defineEmits(['expand', 'step']);
 
 /** Track offset: each stop slides exactly one block (50% + half gap). */
 const trackStyle = computed(() => ({
-  transform: `translateX(calc(${-props.pair} * (50% + 0.75rem)))`,
+  transform: `translateX(calc(${-props.pair} * (50% + 9px)))`,
 }));
 
 const pairCount = projects.length - 1;
@@ -31,8 +31,8 @@ const pairCount = projects.length - 1;
 <template>
   <div class="work-layer">
     <div class="work-layer__head">
-      <SectionHeading eyebrow="Selected Work" title="Case studies" />
-      <div class="work-layer__controls">
+      <SectionHeading eyebrow="Selected Work · Concept Projects">Work that <em>goes deep.</em></SectionHeading>
+      <div class="work-layer__controls"><span class="work-layer__scroll-label">{{ pair >= pairCount - 1 ? 'Scroll to dive deeper' : 'Scroll for more' }}</span>
         <BaseButton variant="icon" aria-label="Previous case studies" @click="emit('step', -1)">
           ←
         </BaseButton>
@@ -54,10 +54,7 @@ const pairCount = projects.length - 1;
       </div>
     </div>
 
-    <p class="work-layer__note">
-      Concept projects — real client work is under NDA. Keep scrolling to reveal the rest,
-      then dive to Services.
-    </p>
+    <div class="work-layer__progress"><span :style="{transform:`scaleX(${(pair+1)/pairCount})`}"></span></div>
   </div>
 </template>
 

@@ -7,7 +7,7 @@ describe('CaseStudyCard', () => {
   it('shows name, category and the concept label', () => {
     const wrapper = mount(CaseStudyCard, { props: { project: getProject('aura') } });
     expect(wrapper.text()).toContain('Aura');
-    expect(wrapper.text()).toContain('Concept project');
+    expect(wrapper.text()).toContain('Concept ·');
   });
 
   it('emits expand with the project when opened', async () => {

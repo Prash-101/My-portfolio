@@ -57,7 +57,7 @@ const layerComponents = {
 
 const showHint = computed(() => !expandedProject.value && dive.canGoNext.value);
 const hintText = computed(() =>
-  dive.isWorkLayer.value ? 'Scroll to reveal more work' : 'Scroll to dive',
+  'Scroll to dive ↓',
 );
 
 /** One gesture = one step: ignore input until the dive settles. */
@@ -154,7 +154,7 @@ onBeforeUnmount(() => {
         @expand="expandProject"
         @step="step"
       />
-      <component :is="layerComponents[layer.id]" v-else />
+      <component :is="layerComponents[layer.id]" v-else @dive="step(1)" @surface="dive.goTo(0); particleBurst += 1" />
     </LayerShell>
 
     <CaseStudyExpanded

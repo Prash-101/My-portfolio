@@ -40,6 +40,6 @@ describe('content data', () => {
 
   it('lists skills and services', () => {
     expect(skills).toContain('Vue.js');
-    expect(services).toHaveLength(5);
+    expect(services).toHaveLength(6);
   });
 });

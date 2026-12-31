@@ -1,17 +1,8 @@
-@use '../../styles/variables' as *;
-
-.about-layer {
-  display: grid;
-  gap: $space-5;
-  max-width: 46rem;
-
-  &__bio {
-    font-size: 1.05rem;
-  }
-
-  &__skills {
-    display: flex;
-    flex-wrap: wrap;
-    gap: $space-2;
-  }
-}
+@use '../../styles/variables' as *;@use '../../styles/mixins' as *;
+.about-layer__grid{display:grid;grid-template-columns:1.05fr .95fr;gap:clamp(24px,5vw,64px);margin-top:28px;align-items:start}
+.about-layer__timeline{margin-top:26px;border-bottom:1px solid rgba(216,185,120,.12);
+ li{display:flex;justify-content:space-between;gap:16px;padding:12px 0;border-top:1px solid rgba(216,185,120,.12);font-size:14px}
+ strong{color:$color-text}span{color:$color-faint;text-align:right}}
+.about-layer__toolbox{font-family:$font-mono;font-size:11px;letter-spacing:.32em;text-transform:uppercase;color:$color-faint;margin-bottom:16px}
+.about-layer__skills{display:flex;flex-wrap:wrap;gap:10px}
+@include below($bp-mobile){.about-layer__grid{grid-template-columns:1fr}}

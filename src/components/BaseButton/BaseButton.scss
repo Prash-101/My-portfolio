@@ -1,31 +1,7 @@
-@use '../../styles/variables' as *;
-
-.base-button {
-  font-weight: 700;
-  color: $color-text;
-  border: 1px solid $color-line;
-  transition: border-color 200ms ease, background 200ms ease;
-
-  &:hover,
-  &:focus-visible {
-    border-color: $color-accent;
-    background: $color-accent-soft;
-  }
-
-  &--pill {
-    padding: $space-2 $space-4;
-    border-radius: $radius-pill;
-  }
-
-  &--icon {
-    width: 2.6rem;
-    height: 2.6rem;
-    border-radius: 50%;
-  }
-
-  &--ghost {
-    border-color: transparent;
-    padding: $space-2 $space-3;
-    border-radius: $radius-pill;
-  }
-}
+@use '../../styles/variables' as *;@use '../../styles/mixins' as *;
+.base-button{font-weight:600;color:$color-text;border:1px solid $color-line;background:transparent;transition:border-color .2s,background .2s,opacity .2s;
+ &:hover,&:focus-visible{border-color:$color-accent;background:rgba(216,185,120,.08)}
+ &:disabled{opacity:.28}
+ &--pill{padding:13px 22px;min-height:48px;border-radius:999px}
+ &--icon{width:46px;height:46px;border-radius:50%;@include below($bp-mobile){width:42px;height:42px}}
+ &--ghost{border-color:transparent;padding:8px 12px;border-radius:999px}}

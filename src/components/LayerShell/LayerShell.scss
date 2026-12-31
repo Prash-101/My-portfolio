@@ -1,51 +1,8 @@
-@use '../../styles/variables' as *;
-@use '../../styles/mixins' as *;
-
-.layer-shell {
-  position: fixed;
-  inset: 0;
-  z-index: $z-layer;
-  display: grid;
-  place-items: center;
-  padding: $space-6;
-  // Borderless by design: no frames, rings or outlines on layers.
-  opacity: 0;
-  visibility: hidden;
-  pointer-events: none;
-  transform: scale(0.92);
-  filter: blur(14px);
-  transition:
-    opacity $dive-duration $dive-easing,
-    transform $dive-duration $dive-easing,
-    filter $dive-duration $dive-easing,
-    visibility 0s linear $dive-duration;
-
-  &.is-active {
-    opacity: 1;
-    visibility: visible;
-    pointer-events: auto;
-    transform: scale(1);
-    filter: blur(0);
-    transition-delay: 0s;
-  }
-
-  // Surfacing: the layer settles down from slightly-too-close instead.
-  &.from-surface:not(.is-active) {
-    transform: scale(1.08);
-  }
-
-  &__inner {
-    width: min(1120px, 100%);
-    max-height: 100%;
-  }
-
-  @include below($bp-mobile) {
-    padding: $space-4;
-  }
-
-  @include reduced-motion {
-    transition: none;
-    transform: none;
-    filter: none;
-  }
-}
+@use '../../styles/variables' as *;@use '../../styles/mixins' as *;
+.layer-shell{position:fixed;inset:0;z-index:$z-layer;display:flex;align-items:center;justify-content:center;padding:28px 22px;opacity:0;visibility:hidden;pointer-events:none;transform:scale(.62) translateY(46px);filter:blur(14px);transition:opacity $dive-duration $dive-easing,transform $dive-duration $dive-easing,filter $dive-duration $dive-easing,visibility 0s linear $dive-duration;
+ &.is-active{opacity:1;visibility:visible;pointer-events:auto;transform:none;filter:blur(0);transition-delay:0s}
+ &.from-deep:not(.is-active){transform:scale(3.1) translateY(-30px);filter:blur(16px)}
+ &__inner{width:min(1060px,100%);max-height:100%}
+ &[data-layer='work'] .layer-shell__inner{width:min(1120px,100%)}
+ @include below($bp-mobile){padding:24px 20px 52px}
+ @include reduced-motion{transition:none;transform:none;filter:none}}

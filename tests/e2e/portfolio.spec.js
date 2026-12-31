@@ -24,7 +24,7 @@ async function currentLayer(page) {
 
 test.beforeEach(async ({ page }) => {
   await page.goto('/');
-  await expect(page.getByRole('heading', { name: /Hi, I'm Prashant/ })).toBeVisible();
+  await expect(page.getByRole('heading', { name: /Shrestha/ })).toBeVisible();
 });
 
 test('dives layer by layer to Contact', async ({ page }) => {

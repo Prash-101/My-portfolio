@@ -1,27 +1,7 @@
-@use '../../styles/variables' as *;
-@use '../../styles/mixins' as *;
-
-.services-layer {
-  display: grid;
-  gap: $space-5;
-  max-width: 48rem;
-
-  &__list {
-    display: grid;
-    gap: $space-4;
-
-    li {
-      display: flex;
-      gap: $space-4;
-      align-items: baseline;
-      padding-bottom: $space-4;
-      border-bottom: 1px solid $color-line;
-    }
-  }
-
-  &__index {
-    font-family: $font-mono;
-    color: $color-accent;
-    font-size: 0.85rem;
-  }
-}
+@use '../../styles/variables' as *;@use '../../styles/mixins' as *;
+.services-layer__list{display:grid;grid-template-columns:repeat(3,1fr);gap:14px;margin-top:28px;list-style:none;
+ li{border:1px solid rgba(216,185,120,.16);border-radius:18px;padding:20px;background:$color-card;display:grid;gap:10px;align-content:start;transition:transform .25s,border-color .25s;
+  &:hover{transform:translateY(-4px);border-color:$color-accent}}
+ p{font-size:13.5px;line-height:1.55}}
+.services-layer__index{font-family:$font-mono;color:$color-accent;font-size:13px}
+@include below($bp-mobile){.services-layer__list{grid-template-columns:repeat(2,1fr);gap:10px;li{padding:15px}}}

@@ -1,36 +1,9 @@
 @use '../../styles/variables' as *;
-@use '../../styles/mixins' as *;
-
-.contact-layer {
-  text-align: center;
-  display: grid;
-  justify-items: center;
-  gap: $space-5;
-
-  &__links {
-    display: flex;
-    flex-wrap: wrap;
-    justify-content: center;
-    gap: $space-3;
-
-    a {
-      padding: $space-3 $space-5;
-      border-radius: $radius-pill;
-      border: 1px solid $color-accent;
-      color: $color-accent;
-      font-weight: 600;
-      transition: background 200ms ease, color 200ms ease;
-
-      &:hover,
-      &:focus-visible {
-        background: $color-accent;
-        color: $color-bg;
-      }
-    }
-  }
-
-  &__foot {
-    font-family: $font-mono;
-    font-size: 0.78rem;
-  }
-}
+.contact-layer{text-align:center;display:grid;justify-items:center;
+ h2{font-size:clamp(44px,8.5vw,96px)} .lede{margin-top:22px}
+ &__links{display:flex;flex-wrap:wrap;justify-content:center;gap:14px;margin-top:36px;
+  a{display:inline-flex;align-items:center;min-height:52px;padding:14px 26px;border-radius:999px;border:1px solid $color-line;font-weight:600;transition:transform .2s,background .2s,border-color .2s;
+   &:hover{transform:translateY(-2px);border-color:$color-accent}
+   &.is-primary{background:$color-accent;color:#1a1509;border-color:$color-accent;&:hover{background:$color-accent-2}}}}
+ &__back{margin-top:26px;color:$color-muted;text-decoration:underline;text-underline-offset:4px}
+ &__foot{margin-top:44px;font-family:$font-mono;font-size:12.5px;letter-spacing:.12em;text-transform:uppercase;color:$color-faint}}

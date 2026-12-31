@@ -1,19 +1,7 @@
-@use '../../styles/variables' as *;
-
-.process-layer {
-  display: grid;
-  gap: $space-5;
-
-  &__steps {
-    display: grid;
-    grid-template-columns: repeat(auto-fit, minmax(170px, 1fr));
-    gap: $space-4;
-    list-style: none;
-
-    li {
-      display: grid;
-      gap: $space-2;
-      align-content: start;
-    }
-  }
-}
+@use '../../styles/variables' as *;@use '../../styles/mixins' as *;
+.process-layer__steps{display:grid;grid-template-columns:repeat(4,1fr);gap:18px;margin-top:36px;list-style:none;
+ li{position:relative;border-top:1px solid $color-line;padding:22px 18px 4px 0;display:grid;gap:10px;align-content:start;
+  &::before{content:'';position:absolute;top:-5px;left:0;width:9px;height:9px;border-radius:50%;background:$color-accent}}
+ p{font-size:13.5px;line-height:1.6}}
+.process-layer__num{font-family:$font-display;font-size:44px;font-weight:800;line-height:1;color:transparent;-webkit-text-stroke:1px rgba(216,185,120,.5)}
+@include below($bp-mobile){.process-layer__steps{grid-template-columns:repeat(2,1fr);li{border-top:0;padding-top:6px;&::before{display:none}}}.process-layer__num{font-size:32px}}
