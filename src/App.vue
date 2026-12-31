@@ -81,7 +81,7 @@ function markLeaving(prevIndex, nextIndex) {
   if (prevIndex === nextIndex) return;
   leavingIndex.value = prevIndex;
   clearTimeout(leavingTimer);
-  leavingTimer = setTimeout(() => { leavingIndex.value = -1; }, 780);
+  leavingTimer = setTimeout(() => { leavingIndex.value = -1; }, 520);
 }
 const hintText = computed(() =>
   'Scroll to dive ↓',
@@ -157,11 +157,11 @@ function stepForce(delta) {
  * Back to the surface: animate up through EVERY layer in reverse
  * (Contact → Process → Services → Work horizontal-reverse → About
  * → Hero), one rush/surface transition + particle burst per step.
- * Paced at 600ms/step; any wheel / swipe / key / tap interrupts it.
+ * Paced at 450ms/step (user: ~500ms max, was too long); any wheel / swipe / key / tap interrupts it.
  */
 const ascending = ref(false);
 let ascendTimer = null;
-const ASCEND_STEP_MS = 600;
+const ASCEND_STEP_MS = 450;
 function stopAscent() {
   ascending.value = false;
   clearTimeout(ascendTimer);
@@ -269,7 +269,7 @@ function collapseProject() {
     dive.setExpanded(false);
     scrollLock.unlock();
     document.querySelector(`[data-project="${id}"] button`)?.focus();
-  }, 600);
+  }, 520);
 }
 
 onMounted(() => {

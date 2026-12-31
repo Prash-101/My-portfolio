@@ -6,7 +6,9 @@
   // so reading can never drag the background layer with it.
   position: fixed;
   left: 3vw; top: 3vh; width: 94vw; height: 94vh;
-  transition: left .58s cubic-bezier(.22,.9,.24,1), top .58s cubic-bezier(.22,.9,.24,1), width .58s cubic-bezier(.22,.9,.24,1), height .58s cubic-bezier(.22,.9,.24,1), border-radius .58s;
+  transition: left .52s cubic-bezier(.22,.9,.24,1), top .52s cubic-bezier(.22,.9,.24,1), width .52s cubic-bezier(.22,.9,.24,1), height .52s cubic-bezier(.22,.9,.24,1), border-radius .52s;
+  will-change: left, top, width, height;
+  border-radius: 20px;
   box-shadow: 0 40px 120px rgba(0,0,0,.65);
   z-index: $z-expanded;
   overflow-y: auto;
@@ -24,10 +26,31 @@
   outline: none;
 
   &__header {
-    display: flex;
-    justify-content: space-between;
+    display: grid;
+    grid-template-columns: 1fr auto;
     align-items: start;
-    gap: $space-4;
+    gap: $space-3 $space-4;
+  }
+  &__photo {
+    grid-column: 1 / -1;
+    width: 100%;
+    height: clamp(150px, 26vh, 240px);
+    object-fit: cover;
+    object-position: center 22%;
+    border-radius: 14px;
+  }
+  &__title { min-width: 0; }
+  &__tagline { font-size: 1.02rem; line-height: 1.5; margin-top: 6px; }
+  &__collapse {
+    // Compact pill — never the giant oval from the mobile screenshot.
+    flex: none;
+    white-space: nowrap;
+    min-height: 38px;
+    padding: 8px 14px;
+    font-size: 13px;
+    line-height: 1;
+    background: rgba(12, 11, 9, .55);
+    backdrop-filter: blur(6px);
   }
 
 
@@ -123,8 +146,24 @@
 
 
   @include below($bp-mobile) {
-    border-radius: 0;
-    padding: $space-5 $space-4;
+    // Inset like the card it grew from (same 20px radius), safe-area aware.
+    border-radius: 20px;
+    padding: calc(16px + env(safe-area-inset-top)) 18px calc(28px + env(safe-area-inset-bottom));
+    gap: 22px;
+    font-size: 15px;
+    h2 { font-size: 34px; line-height: 1.02; }
+    .eyebrow { font-size: 10px; letter-spacing: .18em; margin-bottom: 8px; }
+    &__photo { height: 148px; border-radius: 12px; }
+    &__tagline { font-size: 15.5px; }
+    &__summary { font-size: 15px; line-height: 1.6; }
+    section { gap: 12px; h3 { font-size: 18px; } }
+    &__grid { grid-template-columns: 1fr; gap: 12px; }
+    &__list li { line-height: 1.55; font-size: 14.5px; }
+    .persona-card { padding: 16px; gap: 6px; h4 { font-size: 16px; } p { font-size: 14px; line-height: 1.55; } }
+    .tile { padding: 16px; }
+    .tile--wireframe { min-height: 6.5rem; }
+    .tile--hifi { min-height: 8.5rem; font-size: 1rem; margin-bottom: 12px; }
+    .tile--tall { min-height: 11rem; }
   }
 
   @include reduced-motion {
@@ -145,10 +184,18 @@
   }
 }
 
-.case-study-expanded > * { opacity: 0; transition: opacity .35s ease .16s; }
-.case-study-expanded.is-grown > * { opacity: 1; }
-.case-study-expanded.is-closing > * { opacity: 0; transition-delay: 0s; }
-.case-study-expanded__header { cursor: pointer; }
+.case-study-expanded > * { opacity: 0; transform: translateY(10px); transition: opacity .38s ease, transform .38s ease; }
+// Photo + title are the card itself: visible immediately, no flash.
+.case-study-expanded > .case-study-expanded__header { opacity: 1; transform: none; }
+// Details appear staggered while the box is still growing.
+@for $i from 2 through 10 {
+  .case-study-expanded.is-grown > *:nth-child(#{$i}) {
+    opacity: 1; transform: none; transition-delay: #{0.04 + ($i - 2) * 0.04}s;
+  }
+}
+.case-study-expanded.is-closing > *:not(.case-study-expanded__header) {
+  opacity: 0; transform: translateY(6px); transition-delay: 0s; transition-duration: .18s;
+}
 @media (prefers-reduced-motion: reduce) {
   .case-study-expanded { transition: none; }
   .case-study-expanded > * { opacity: 1; transition: none; }

@@ -20,6 +20,12 @@ import FlowSteps from '@/components/FlowSteps/FlowSteps.vue';
 import MasonryGrid from '@/components/MasonryGrid/MasonryGrid.vue';
 import TokenSwatch from '@/components/TokenSwatch/TokenSwatch.vue';
 import Lightbox from '@/components/Lightbox/Lightbox.vue';
+import aura from '@/assets/projects/aura.jpg';
+import savoria from '@/assets/projects/savoria.jpg';
+import shopora from '@/assets/projects/shopora.jpg';
+import amora from '@/assets/projects/amora.jpg';
+/** Same photo as the card — visual continuity while the box grows. */
+const images = { aura, savoria, shopora, amora };
 
 const props = defineProps({
   project: { type: Object, required: true },
@@ -32,8 +38,8 @@ const flipStyle = computed(() => {
   const o = props.origin;
   if (!o) return {};
   if (grown.value && !props.closing) {
-    const mx = window.innerWidth <= 820 ? 0 : window.innerWidth * 0.03;
-    const my = window.innerWidth <= 820 ? 0 : window.innerHeight * 0.03;
+    const mx = window.innerWidth <= 820 ? 8 : window.innerWidth * 0.03;
+    const my = window.innerWidth <= 820 ? 8 : window.innerHeight * 0.03;
     return { left: `${mx}px`, top: `${my}px`, width: `${window.innerWidth - mx * 2}px`, height: `${window.innerHeight - my * 2}px` };
   }
   return { left: `${o.left}px`, top: `${o.top}px`, width: `${o.width}px`, height: `${o.height}px` };
@@ -73,13 +79,14 @@ onBeforeUnmount(() => window.removeEventListener('keydown', onKeydown));
     tabindex="-1"
     :aria-label="`${project.name} case study`"
   >
-    <header class="case-study-expanded__header" @click="$emit('collapse')">
-      <div>
+    <header class="case-study-expanded__header">
+      <img class="case-study-expanded__photo" :src="images[project.id]" :alt="`${project.name} design`" />
+      <div class="case-study-expanded__title">
         <p class="eyebrow">{{ project.category }} · Concept project</p>
         <h2>{{ project.name }}</h2>
-        <p>{{ project.tagline }}</p>
+        <p class="case-study-expanded__tagline">{{ project.tagline }}</p>
       </div>
-      <BaseButton class="case-study-expanded__collapse" @click.stop="$emit('collapse')">
+      <BaseButton class="case-study-expanded__collapse" aria-label="Collapse case study" @click.stop="$emit('collapse')">
         Collapse ✕
       </BaseButton>
     </header>

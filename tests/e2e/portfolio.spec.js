@@ -136,6 +136,7 @@ test('back to surface ascends through every layer in reverse', async ({ page }) 
   await page.keyboard.press('End'); // hero fits: jump to Contact
   await page.waitForTimeout(SETTLE_MS);
   expect(await currentLayer(page)).toBe('contact');
+  const startedAt = Date.now();
   await page.getByRole('button', { name: /Back to the surface/ }).click();
   const seen = [];
   const deadline = Date.now() + 12_000;
@@ -147,6 +148,9 @@ test('back to surface ascends through every layer in reverse', async ({ page }) 
   }
   // Every intermediate layer was current, in exact reverse order.
   expect(seen).toEqual(['process', 'services', 'work', 'about', 'hero']);
+  // ~450ms/step: 8 steps mobile (work reverses) / 5 desktop, with slack.
+  const steps = page.viewportSize().width <= 820 ? 8 : 5;
+  expect(Date.now() - startedAt).toBeLessThan(steps * 450 + 1600);
 });
 
 test('ascent is interrupted by a scroll gesture', async ({ page }) => {
@@ -226,4 +230,30 @@ test('expand grows from card slot, collapse shrinks back', async ({ page }) => {
   const backBox = await card.boundingBox();
   expect(Math.abs(backBox.x - cardBox.x)).toBeLessThan(2);
   expect(Math.abs(backBox.width - cardBox.width)).toBeLessThan(2);
+});
+
+test('last stop (Amora) has no huge empty space below on mobile', async ({ page }) => {
+  test.skip(page.viewportSize().width > 820, 'mobile geometry');
+  await dive(page); await dive(page);
+  await dive(page); await dive(page); await dive(page); // Amora stop
+  const vh = page.viewportSize().height;
+  const progress = await page.locator('.work-layer__progress').boundingBox();
+  const card = await page.locator('[data-project="amora"]').boundingBox();
+  expect(card.height).toBeGreaterThan(vh * 0.45);
+  expect(vh - (progress.y + progress.height)).toBeLessThan(vh * 0.16);
+});
+
+test('expanded box: compact collapse, photo continuity, details stagger in', async ({ page }) => {
+  await dive(page); await dive(page);
+  await page.getByRole('button', { name: 'Expand Aura case study' }).click();
+  const expanded = page.locator('[data-expanded="aura"]');
+  await page.waitForTimeout(180); // mid-expansion
+  const mid = await expanded.boundingBox();
+  expect(mid.width).toBeGreaterThan(200);
+  await expect(expanded.locator('.case-study-expanded__photo')).toBeVisible();
+  await page.waitForTimeout(650);
+  const collapse = await page.getByRole('button', { name: /Collapse/ }).boundingBox();
+  expect(collapse.height).toBeLessThanOrEqual(44); // compact pill, not giant oval
+  expect(collapse.width).toBeLessThan(170);
+  await expect(expanded.getByText('01 · Research')).toBeVisible();
 });

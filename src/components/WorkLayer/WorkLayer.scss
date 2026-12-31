@@ -2,13 +2,13 @@
 .work-layer__head{display:flex;justify-content:space-between;align-items:end;gap:16px;flex-wrap:wrap}
 .work-layer__controls{display:flex;align-items:center;gap:12px}
 .work-layer__scroll-label{font-family:$font-mono;font-size:10.5px;letter-spacing:.24em;text-transform:uppercase;color:$color-faint}
-.work-layer__viewport{overflow:hidden;height:clamp(360px,54dvh,480px);margin-top:26px}
+.work-layer__viewport{overflow:hidden;height:clamp(400px,58dvh,540px);margin-top:22px}
 .work-layer{--work-card:calc((100% - 18px)/2);--work-step:calc(50% + 9px)}
 .work-layer__track{display:flex;gap:18px;height:100%;transform:translateX(calc(var(--pair,0) * -1 * var(--work-step)));transition:transform $dive-duration $dive-easing;will-change:transform;@include reduced-motion{transition:none}}
-.work-layer__progress{display:flex;align-items:center;gap:16px;margin-top:20px}.work-layer__bar{flex:1;height:2px;background:rgba(216,185,120,.18);border-radius:2px;overflow:hidden;span{display:block;height:100%;background:$color-accent;transform-origin:left;transition:transform .5s ease}}
+.work-layer__progress{display:flex;align-items:center;gap:16px;margin-top:14px}.work-layer__bar{flex:1;height:2px;background:rgba(216,185,120,.18);border-radius:2px;overflow:hidden;span{display:block;height:100%;background:$color-accent;transform-origin:left;transition:transform .5s ease}}
 @include below($bp-mobile){
  /* 1 full block + 1/4 of the next peeking: card + gap + card/4 = 100%
     => card = (100% - gap) / 1.25 = 80% - 9.6px (gap 12px);
     step = card + gap = 80% + 2.4px. */
  .work-layer{--work-card:calc(80% - 9.6px);--work-step:calc(80% + 2.4px)}
- .work-layer__viewport{height:clamp(330px,50dvh,430px)}.work-layer__track{gap:12px}.work-layer__scroll-label{display:none}}
+ .work-layer__viewport{height:clamp(400px,calc(100dvh - 238px),580px);margin-top:16px}.work-layer__track{gap:12px}.work-layer__scroll-label{display:none}}

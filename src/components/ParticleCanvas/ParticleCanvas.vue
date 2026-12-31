@@ -42,11 +42,11 @@ function draw() {
     if (pt.init) {
       ctx.lineCap = 'round';
       if (p.stretch > 1.4) { // soft wide halo, only while streaking
-        ctx.strokeStyle = `rgba(${p.color},${p.alpha * 0.16})`;
-        ctx.lineWidth = p.r * 2.6;
+        ctx.strokeStyle = `rgba(${p.color},${p.alpha * 0.08})`;
+        ctx.lineWidth = p.r * 1.8;
         ctx.beginPath(); ctx.moveTo(p.x2, p.y2); ctx.lineTo(p.x, p.y); ctx.stroke();
       }
-      ctx.strokeStyle = `rgba(${p.color},${p.alpha * 0.75})`;
+      ctx.strokeStyle = `rgba(${p.color},${p.alpha * 0.5})`;
       ctx.lineWidth = p.r;
       ctx.beginPath(); ctx.moveTo(p.x2, p.y2); ctx.lineTo(p.x, p.y); ctx.stroke();
     }
@@ -60,7 +60,18 @@ function frame() { rafId = requestAnimationFrame(frame); if (running) draw(); }
 function onPointerMove(e) { tPointerX = (e.clientX / W - 0.5) * 2; tPointerY = (e.clientY / H - 0.5) * 2; }
 function onVisibility() { running = !document.hidden; }
 
-watch(() => props.burst, () => { if (!reducedMotion) velocity = 0.055 * props.direction; });
+watch(() => props.burst, () => {
+  if (reducedMotion) return;
+  // Smooth reversal: never flip velocity instantly (that drew shard
+  // clusters during ascent); blend toward a capped target instead.
+  const target = 0.042 * props.direction;
+  if (Math.sign(velocity) !== Math.sign(target)) {
+    for (const pt of particles) pt.init = false; // drop stale trails
+    velocity = target * 0.35;
+  } else {
+    velocity = Math.max(-0.045, Math.min(0.045, velocity + target * 0.55));
+  }
+});
 
 onMounted(() => {
   try { ctx = canvasRef.value?.getContext('2d') ?? null; } catch { ctx = null; }
