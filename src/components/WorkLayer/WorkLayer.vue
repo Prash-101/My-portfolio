@@ -33,11 +33,10 @@ const pairCount = projects.length - 1;
     <div class="work-layer__head">
       <SectionHeading eyebrow="Selected Work · Concept Projects">Work that <em>goes deep.</em></SectionHeading>
       <div class="work-layer__controls"><span class="work-layer__scroll-label">{{ pair >= pairCount - 1 ? 'Scroll to dive deeper' : 'Scroll for more' }}</span>
-        <BaseButton variant="icon" aria-label="Previous case studies" @click="emit('step', -1)">
+        <BaseButton variant="icon" aria-label="Previous case studies" :disabled="pair <= 0" @click="emit('step', -1)">
           ←
         </BaseButton>
-        <ProgressDots :total="pairCount" :current="pair" />
-        <BaseButton variant="icon" aria-label="Next case studies" @click="emit('step', 1)">
+        <BaseButton variant="icon" aria-label="Next case studies" :disabled="pair >= pairCount - 1" @click="emit('step', 1)">
           →
         </BaseButton>
       </div>
@@ -54,7 +53,7 @@ const pairCount = projects.length - 1;
       </div>
     </div>
 
-    <div class="work-layer__progress"><span :style="{transform:`scaleX(${(pair+1)/pairCount})`}"></span></div>
+    <div class="work-layer__progress"><div class="work-layer__bar"><span :style="{transform:`scaleX(${pair/(pairCount-1)})`}"></span></div><ProgressDots :total="projects.length" :current="pair" :window="2" /></div>
   </div>
 </template>
 

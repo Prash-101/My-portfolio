@@ -18,8 +18,8 @@ export const projects = [
   {
     id: 'aura',
     name: 'Aura',
-    category: 'Logo & Mobile App Design',
-    tagline: 'A calm wellness companion for daily breathing and meditation.',
+    category: 'Logo + Mobile App',
+    tagline: 'A calm wellness app — brand mark to bedtime flows.',
     concept: true,
     palette: { bg: '#1c2420', accent: '#9db89a', soft: '#e8e3d5' },
     summary:
@@ -64,8 +64,8 @@ export const projects = [
   {
     id: 'savoria',
     name: 'Savoria',
-    category: 'Website & Landing Page Design',
-    tagline: 'Dine with intent — a restaurant site that sells the evening, not just the menu.',
+    category: 'Website / Landing',
+    tagline: 'A restaurant site where the food does the talking.',
     concept: true,
     palette: { bg: '#171310', accent: '#d9a441', soft: '#f2e7d5' },
     summary:
@@ -110,8 +110,8 @@ export const projects = [
   {
     id: 'shopora',
     name: 'Shopora',
-    category: 'WooCommerce Website Design',
-    tagline: 'A home & living store concept built for WooCommerce, from storefront to checkout.',
+    category: 'WooCommerce Store',
+    tagline: 'A home & living WooCommerce store, warm and shoppable.',
     concept: true,
     palette: { bg: '#141a1c', accent: '#c9a96a', soft: '#efe9dc' },
     summary:
@@ -156,8 +156,8 @@ export const projects = [
   {
     id: 'amora',
     name: 'Amora',
-    category: 'Motion Graphics & App Promo',
-    tagline: 'Find your match — a motion-first promo concept for a dating platform.',
+    category: 'Motion Graphics',
+    tagline: 'A dating app promo told in motion, not features.',
     concept: true,
     palette: { bg: '#1d1424', accent: '#e58bb1', soft: '#f6e8ef' },
     summary:

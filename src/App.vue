@@ -45,6 +45,8 @@ const scrollLock = useScrollLock();
 const particleBurst = ref(0);
 /** Project whose box is currently expanded, or null. */
 const expandedProject = ref(null);
+const expandOrigin = ref(null);
+const expandClosing = ref(false);
 
 const layerComponents = {
   hero: HeroLayer,
@@ -55,7 +57,15 @@ const layerComponents = {
   contact: ContactLayer,
 };
 
-const showHint = computed(() => !expandedProject.value && dive.canGoNext.value);
+const showHint = computed(() => !expandedProject.value && dive.layerIndex.value === 0);
+const leavingIndex = ref(-1);
+let leavingTimer = null;
+function markLeaving(prevIndex, nextIndex) {
+  if (prevIndex === nextIndex) return;
+  leavingIndex.value = prevIndex;
+  clearTimeout(leavingTimer);
+  leavingTimer = setTimeout(() => { leavingIndex.value = -1; }, 780);
+}
 const hintText = computed(() =>
   'Scroll to dive ↓',
 );
@@ -67,8 +77,10 @@ const STEP_COOLDOWN_MS = 780;
 function step(delta) {
   const now = Date.now();
   if (now - lastStepAt < STEP_COOLDOWN_MS) return;
+  const prevIndex = dive.layerIndex.value;
   const moved = delta > 0 ? dive.next() : dive.prev();
   if (moved) {
+    markLeaving(prevIndex, dive.layerIndex.value);
     lastStepAt = now;
     particleBurst.value += 1;
   }
@@ -101,14 +113,16 @@ function onKeydown(event) {
     event.preventDefault();
     step(-1);
   } else if (event.key === 'Home') {
-    if (dive.goTo(0)) particleBurst.value += 1;
+    const pi = dive.layerIndex.value; if (dive.goTo(0)) { markLeaving(pi, 0); particleBurst.value += 1; }
   } else if (event.key === 'End') {
-    if (dive.goTo(layers.length - 1)) particleBurst.value += 1;
+    const pi = dive.layerIndex.value; if (dive.goTo(layers.length - 1)) { markLeaving(pi, layers.length - 1); particleBurst.value += 1; }
   }
 }
 
 /** Expand a case-study box in place and freeze the background. */
-function expandProject(project) {
+function expandProject(project, rect) {
+  expandOrigin.value = rect ?? null;
+  expandClosing.value = false;
   expandedProject.value = project;
   dive.setExpanded(true);
   scrollLock.lock();
@@ -116,9 +130,16 @@ function expandProject(project) {
 
 /** Collapse back into the track slot; dive input resumes. */
 function collapseProject() {
-  expandedProject.value = null;
-  dive.setExpanded(false);
-  scrollLock.unlock();
+  if (expandClosing.value) return;
+  expandClosing.value = true; // box shrinks back into its slot first
+  setTimeout(() => {
+    const id = expandedProject.value?.id;
+    expandedProject.value = null;
+    expandClosing.value = false;
+    dive.setExpanded(false);
+    scrollLock.unlock();
+    document.querySelector(`[data-project="${id}"] button`)?.focus();
+  }, 600);
 }
 
 onMounted(() => {
@@ -146,6 +167,7 @@ onBeforeUnmount(() => {
       :id="layer.id"
       :label="layer.label"
       :active="index === dive.layerIndex.value"
+      :leaving="index === leavingIndex"
       :direction="dive.direction.value"
     >
       <WorkLayer
@@ -160,6 +182,8 @@ onBeforeUnmount(() => {
     <CaseStudyExpanded
       v-if="expandedProject"
       :project="expandedProject"
+      :origin="expandOrigin"
+      :closing="expandClosing"
       @collapse="collapseProject"
     />
 

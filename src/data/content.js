@@ -23,19 +23,19 @@ export const skills = [
 ];
 
 export const services = [
-  { title: 'Logo Design', detail: 'Identities with a system behind them — lockups, icons, tokens.' },
-  { title: 'Social Banners', detail: 'Campaign banners and templates that stay on-brand at speed.' },
-  { title: 'Landing Pages', detail: 'Conversion-led pages that sell one clear next step.' },
-  { title: 'Website Design', detail: 'Complete sites, including WooCommerce storefronts.' },
-  { title: 'Mobile App Design', detail: 'Complete flows from research and wireframes to hi-fi UI.' },
-  { title: 'Motion Graphics', detail: 'Kinetic promos and micro-interactions that explain the product.' },
+  { title: 'Logo Design', detail: 'Marks with a reason — simple, memorable, built to scale from favicon to signage.' },
+  { title: 'Social Banners', detail: 'Scroll-stopping banners and campaign visuals that stay on-brand everywhere.' },
+  { title: 'Landing Pages', detail: 'One page, one goal — hierarchy, proof and a call to action that earns the click.' },
+  { title: 'Website Design', detail: 'Full sites designed and built responsive, pixel-perfect, fast on real phones.' },
+  { title: 'Mobile App Design', detail: 'Flows and screens that feel native — from wireframe to hi-fi prototype.' },
+  { title: 'Motion Graphics', detail: 'Micro-interactions and promo motion that make products feel alive.' },
 ];
 
 export const processSteps = [
-  { title: 'Discover', detail: 'Personas, competitors and the pains worth solving first.' },
-  { title: 'Define', detail: 'Directions sketched fast, one chosen with a stated rationale.' },
-  { title: 'Design', detail: 'Flows, wireframes and complete hi-fi screens with real content.' },
-  { title: 'Build & polish', detail: 'Pixel-perfect frontend, unit + e2e tests, device checks.' },
+  { title: 'Discover', detail: 'Goals, audience and constraints first. Research before pixels — always.' },
+  { title: 'Define', detail: 'Wireframes and flows that prove the structure before styling begins.' },
+  { title: 'Design', detail: 'Hi-fi screens, real imagery, a system of reusable components.' },
+  { title: 'Build & polish', detail: 'I code what I design — responsive, animated, checked on real devices.' },
 ];
 
 /** Layer order for the dive. Index in this array = depth. */

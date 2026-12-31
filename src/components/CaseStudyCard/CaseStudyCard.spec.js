@@ -14,6 +14,8 @@ describe('CaseStudyCard', () => {
     const project = getProject('shopora');
     const wrapper = mount(CaseStudyCard, { props: { project } });
     await wrapper.get('button').trigger('click');
-    expect(wrapper.emitted('expand')).toEqual([[project]]);
+    const [emittedProject, rect] = wrapper.emitted('expand')[0];
+    expect(emittedProject).toEqual(project);
+    expect(rect).toHaveProperty('width'); // FLIP origin rect
   });
 });

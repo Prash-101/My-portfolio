@@ -11,7 +11,7 @@
  * the background layer never moves while reading. Collapse (button
  * or Escape) shrinks it back into its track slot.
  */
-import { onBeforeUnmount, onMounted, ref } from 'vue';
+import { computed, onBeforeUnmount, onMounted, ref, watch } from 'vue';
 import BaseButton from '@/components/BaseButton/BaseButton.vue';
 import BaseChip from '@/components/BaseChip/BaseChip.vue';
 import PersonaCard from '@/components/PersonaCard/PersonaCard.vue';
@@ -21,9 +21,24 @@ import MasonryGrid from '@/components/MasonryGrid/MasonryGrid.vue';
 import TokenSwatch from '@/components/TokenSwatch/TokenSwatch.vue';
 import Lightbox from '@/components/Lightbox/Lightbox.vue';
 
-defineProps({
+const props = defineProps({
   project: { type: Object, required: true },
+  /** Card rect the box grows from / shrinks back into (FLIP). */
+  origin: { type: Object, default: null },
+  closing: { type: Boolean, default: false },
 });
+const grown = ref(false);
+const flipStyle = computed(() => {
+  const o = props.origin;
+  if (!o) return {};
+  if (grown.value && !props.closing) {
+    const mx = window.innerWidth <= 820 ? 0 : window.innerWidth * 0.03;
+    const my = window.innerWidth <= 820 ? 0 : window.innerHeight * 0.03;
+    return { left: `${mx}px`, top: `${my}px`, width: `${window.innerWidth - mx * 2}px`, height: `${window.innerHeight - my * 2}px` };
+  }
+  return { left: `${o.left}px`, top: `${o.top}px`, width: `${o.width}px`, height: `${o.height}px` };
+});
+watch(() => props.closing, (c) => { if (c) grown.value = false; });
 const emit = defineEmits(['collapse']);
 
 /** Hi-fi tile currently enlarged in the lightbox, or null. */
@@ -37,6 +52,7 @@ function onKeydown(event) {
 
 onMounted(() => {
   window.addEventListener('keydown', onKeydown);
+  requestAnimationFrame(() => requestAnimationFrame(() => { grown.value = true; }));
   sheetRef.value?.focus();
 });
 onBeforeUnmount(() => window.removeEventListener('keydown', onKeydown));
@@ -46,18 +62,19 @@ onBeforeUnmount(() => window.removeEventListener('keydown', onKeydown));
   <article
     ref="sheetRef"
     class="case-study-expanded"
-    :style="{ '--card-bg': project.palette.bg, '--card-accent': project.palette.accent }"
+    :class="{ 'is-grown': grown && !closing, 'is-closing': closing }"
+    :style="{ '--card-bg': project.palette.bg, '--card-accent': project.palette.accent, ...flipStyle }"
     :data-expanded="project.id"
     tabindex="-1"
     :aria-label="`${project.name} case study`"
   >
-    <header class="case-study-expanded__header">
+    <header class="case-study-expanded__header" @click="$emit('collapse')">
       <div>
         <p class="eyebrow">{{ project.category }} · Concept project</p>
         <h2>{{ project.name }}</h2>
         <p>{{ project.tagline }}</p>
       </div>
-      <BaseButton class="case-study-expanded__collapse" @click="$emit('collapse')">
+      <BaseButton class="case-study-expanded__collapse" @click.stop="$emit('collapse')">
         Collapse ✕
       </BaseButton>
     </header>

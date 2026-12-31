@@ -5,7 +5,9 @@
   // The box itself, grown: fixed inset, own scroll, contained overscroll
   // so reading can never drag the background layer with it.
   position: fixed;
-  inset: 3vh 3vw;
+  left: 3vw; top: 3vh; width: 94vw; height: 94vh;
+  transition: left .58s cubic-bezier(.22,.9,.24,1), top .58s cubic-bezier(.22,.9,.24,1), width .58s cubic-bezier(.22,.9,.24,1), height .58s cubic-bezier(.22,.9,.24,1), border-radius .58s;
+  box-shadow: 0 40px 120px rgba(0,0,0,.65);
   z-index: $z-expanded;
   overflow-y: auto;
   overscroll-behavior: contain;
@@ -18,7 +20,6 @@
   background:
     radial-gradient(90% 40% at 85% 0%, var(--card-accent) 0%, transparent 45%),
     linear-gradient(170deg, var(--card-bg), $color-panel);
-  animation: case-study-expand $expand-duration $dive-easing;
   outline: none;
 
   &__header {
@@ -121,7 +122,6 @@
 
 
   @include below($bp-mobile) {
-    inset: 0;
     border-radius: 0;
     padding: $space-5 $space-4;
   }
@@ -142,4 +142,13 @@
     transform: scale(1);
     filter: blur(0);
   }
+}
+
+.case-study-expanded > * { opacity: 0; transition: opacity .35s ease .16s; }
+.case-study-expanded.is-grown > * { opacity: 1; }
+.case-study-expanded.is-closing > * { opacity: 0; transition-delay: 0s; }
+.case-study-expanded__header { cursor: pointer; }
+@media (prefers-reduced-motion: reduce) {
+  .case-study-expanded { transition: none; }
+  .case-study-expanded > * { opacity: 1; transition: none; }
 }

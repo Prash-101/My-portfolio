@@ -51,7 +51,7 @@ $bp-mobile: 820px;
 $bp-tablet: 960px;
 
 // Z-index scale
-$z-particles: 1;
-$z-layer: 2;
-$z-hint: 5;
-$z-expanded: 50;
+$z-layer: 10;
+$z-particles: 30; // above layers, below vignette (artifact parity)
+$z-hint: 50;
+$z-expanded: 100;

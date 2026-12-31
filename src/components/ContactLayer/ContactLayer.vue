@@ -5,7 +5,7 @@ defineEmits(['surface']);
 <template><div class="contact-layer">
  <p class="eyebrow">Deepest · Contact</p>
  <h2>Let's build<br />something <em>deep.</em></h2>
- <p class="lede">Available for UI development and design work — websites, WooCommerce stores, mobile apps, brands and motion.</p>
+ <p class="lede">Have a product, brand or page that needs design — and someone who can build it too? Find me here:</p>
  <div class="contact-layer__links">
   <a class="is-primary" :href="profile.links.linkedin" target="_blank" rel="noopener noreferrer">LinkedIn ↗</a>
   <a :href="profile.links.dribbble" target="_blank" rel="noopener noreferrer">Dribbble ↗</a>

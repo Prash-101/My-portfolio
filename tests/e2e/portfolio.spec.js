@@ -104,3 +104,38 @@ test('keyboard navigation dives and surfaces', async ({ page }) => {
   await page.waitForTimeout(SETTLE_MS);
   expect(await currentLayer(page)).toBe('hero');
 });
+
+test('particles float at rest and streak on scroll', async ({ page }) => {
+  const canvas = page.locator('[data-testid="particle-canvas"]');
+  await expect(canvas).toBeVisible();
+  const shot1 = await canvas.screenshot();
+  await page.waitForTimeout(700); // no scroll — idle drift must move pixels
+  const shot2 = await canvas.screenshot();
+  expect(shot1.equals(shot2)).toBe(false);
+  await page.mouse.wheel(0, 600); // dive burst -> motion-blur streaks
+  await page.waitForTimeout(180);
+  const shot3 = await canvas.screenshot();
+  expect(shot2.equals(shot3)).toBe(false);
+  expect(await currentLayer(page)).toBe('about');
+});
+
+test('expand grows from card slot, collapse shrinks back', async ({ page }) => {
+  await dive(page); await dive(page);
+  const card = page.locator('[data-project="aura"]');
+  const cardBox = await card.boundingBox();
+  await page.getByRole('button', { name: 'Expand Aura case study' }).click();
+  const expanded = page.locator('[data-expanded="aura"]');
+  await page.waitForTimeout(120);
+  const midBox = await expanded.boundingBox();
+  expect(midBox.width).toBeGreaterThan(cardBox.width * 0.8);
+  await page.waitForTimeout(700);
+  const fullBox = await expanded.boundingBox();
+  expect(fullBox.width).toBeGreaterThan(cardBox.width * 1.4);
+  await page.getByRole('button', { name: /Collapse/ }).click();
+  await page.waitForTimeout(250);
+  await expect(expanded).toBeVisible(); // still shrinking, not instant-unmount
+  await expect(expanded).toBeHidden({ timeout: 1500 });
+  const backBox = await card.boundingBox();
+  expect(Math.abs(backBox.x - cardBox.x)).toBeLessThan(2);
+  expect(Math.abs(backBox.width - cardBox.width)).toBeLessThan(2);
+});

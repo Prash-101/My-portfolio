@@ -1,55 +1,58 @@
 import { describe, expect, it } from 'vitest';
-import { createParticles, decayVelocity, projectParticle, stepParticles } from './useParticles.js';
+import { createParticles, decayVelocity, IDLE_RUSH, particleMotion, projectParticle, stepParticles } from './useParticles.js';
 
 describe('createParticles', () => {
-  it('creates the requested count within sane ranges', () => {
-    const particles = createParticles(50, () => 0.5);
-    expect(particles).toHaveLength(50);
-    for (const p of particles) {
-      expect(p.depth).toBeGreaterThanOrEqual(0);
-      expect(p.depth).toBeLessThanOrEqual(1);
-      expect(p.radius).toBeGreaterThan(0);
-    }
+  it('creates artifact-shaped particles', () => {
+    const ps = createParticles(50, () => 0.5);
+    expect(ps).toHaveLength(50);
+    for (const p of ps) { expect(p.z).toBeGreaterThan(0); expect(p.z).toBeLessThanOrEqual(1); expect(typeof p.gold).toBe('boolean'); }
   });
 });
 
-describe('stepParticles', () => {
-  it('moves particles toward the camera when diving', () => {
-    const particles = createParticles(1, () => 0.5);
-    const before = particles[0].depth;
-    stepParticles(particles, 1);
-    expect(particles[0].depth).toBeGreaterThan(before);
+describe('idle floating (user-reported bug)', () => {
+  it('particles move toward camera at rest, velocity 0', () => {
+    const ps = createParticles(20, () => 0.5);
+    const before = ps.map((p) => p.z);
+    stepParticles(ps, 0, () => 0.5);
+    ps.forEach((p, i) => expect(p.z).toBeLessThan(before[i]));
   });
-
-  it('recycles particles that pass the camera', () => {
-    const particles = [{ angle: 0, radius: 0.5, depth: 0.999, size: 1 }];
-    stepParticles(particles, 1);
-    expect(particles[0].depth).toBeLessThan(0.1);
+  it('idle rush is the artifact base drift, never zero', () => {
+    expect(particleMotion(0).rush).toBe(IDLE_RUSH);
+    expect(IDLE_RUSH).toBeGreaterThan(0);
+  });
+  it('recycles particles passing the camera', () => {
+    const ps = [{ x: 0, y: 0, z: 0.021, s: 2, gold: true, px: 0, py: 0, init: true }];
+    stepParticles(ps, 0, () => 0.5);
+    expect(ps[0].z).toBe(1); expect(ps[0].init).toBe(false);
   });
 });
 
-describe('projectParticle', () => {
-  it('draws longer streaks at higher velocity (motion blur)', () => {
-    const particle = { angle: 0, radius: 0.6, depth: 0.9, size: 1.5 };
-    const calm = projectParticle(particle, 1000, 800, 0.05);
-    const fast = projectParticle(particle, 1000, 800, 1);
-    const calmStreak = Math.abs(calm.x - calm.x2);
-    const fastStreak = Math.abs(fast.x - fast.x2);
-    expect(fastStreak).toBeGreaterThan(calmStreak * 5);
+describe('scroll motion blur', () => {
+  it('stretch and rush grow with scroll velocity', () => {
+    expect(particleMotion(0.05).stretch).toBeGreaterThan(particleMotion(0).stretch * 3);
+    expect(particleMotion(0.05).rush).toBeGreaterThan(IDLE_RUSH * 2);
+    expect(particleMotion(1).stretch).toBe(8); // capped, artifact parity
   });
-
-  it('reverses streak direction when surfacing', () => {
-    const particle = { angle: 0, radius: 0.6, depth: 0.9, size: 1.5 };
-    const diving = projectParticle(particle, 1000, 800, 1);
-    const surfacing = projectParticle(particle, 1000, 800, -1);
-    expect(diving.x2).toBeLessThan(diving.x);
-    expect(surfacing.x2).toBeGreaterThan(surfacing.x);
+  it('trail tail stretches back along path when scrolling', () => {
+    const pt = { x: 0.4, y: 0, z: 0.5, s: 1, gold: true, px: 600, py: 400, init: true };
+    const idle = projectParticle(pt, 1000, 800, 0);
+    const fast = projectParticle(pt, 1000, 800, 0.05);
+    expect(Math.abs(fast.x - fast.x2)).toBeGreaterThan(Math.abs(idle.x - idle.x2) * 3);
+  });
+  it('surfacing reverses direction', () => {
+    expect(particleMotion(-0.05).dir).toBe(-1);
+    const ps = createParticles(1, () => 0.5); const z = ps[0].z;
+    stepParticles(ps, -0.05, () => 0.5);
+    expect(ps[0].z).toBeGreaterThan(z);
+  });
+  it('gold and cream colours, alpha by depth', () => {
+    const gold = projectParticle({ x: 0, y: 0, z: 0.2, s: 1, gold: true, px: 0, py: 0, init: false }, 1000, 800, 0);
+    const cream = projectParticle({ x: 0, y: 0, z: 0.9, s: 1, gold: false, px: 0, py: 0, init: false }, 1000, 800, 0);
+    expect(gold.color).toBe('216,185,120'); expect(cream.color).toBe('243,234,217');
+    expect(gold.alpha).toBeGreaterThan(cream.alpha);
   });
 });
 
 describe('decayVelocity', () => {
-  it('eases velocity to rest', () => {
-    expect(decayVelocity(1)).toBeCloseTo(0.94);
-    expect(decayVelocity(0.0005)).toBe(0);
-  });
+  it('eases to idle', () => { expect(decayVelocity(1)).toBeCloseTo(0.93); expect(decayVelocity(0.0001)).toBe(0); });
 });

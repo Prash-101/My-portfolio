@@ -7,12 +7,14 @@
 defineProps({
   total: { type: Number, required: true },
   current: { type: Number, default: 0 },
+  /** How many consecutive dots are lit (Work: 2 blocks visible). */
+  window: { type: Number, default: 1 },
 });
 </script>
 
 <template>
   <span class="progress-dots" aria-hidden="true">
-    <i v-for="stop in total" :key="stop" :class="{ 'is-on': stop - 1 === current }" />
+    <i v-for="stop in total" :key="stop" :class="{ 'is-on': stop - 1 >= current && stop - 1 < current + window }" />
   </span>
 </template>
 
