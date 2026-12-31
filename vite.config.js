@@ -8,6 +8,9 @@ import vue from '@vitejs/plugin-vue';
  * e.g. `import { projects } from '@/data/projects.js'`.
  */
 export default defineConfig({
+  // GitHub Pages serves this repo from /My-protfolio/, so the deploy
+  // workflow sets VITE_BASE=/My-protfolio/. Local/Vercel/Netlify use '/'.
+  base: process.env.VITE_BASE || '/',
   plugins: [vue()],
   resolve: {
     alias: {
