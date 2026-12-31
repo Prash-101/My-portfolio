@@ -37,20 +37,19 @@ First e2e run only: `npx playwright install chromium` to fetch the browser.
 - **Particle motion blur.** A canvas particle field drifts at rest; each
   dive spikes its velocity so particles streak radially past the camera,
   then ease back. Pointer movement adds subtle parallax.
-- **Work layer goes horizontal first.** Desktop shows two case-study
-  blocks (3 pair stops); mobile shows one full block plus a 1/4 peek
-  of the next (4 stops, so every case study is fully shown; at the
-  last stop the final block grows to cover the full track width).
-  Scrolling
-  slides the track; only after the last stop does the next scroll dive
-  to Services. Scrolling up reverses the exact path.
+- **Work layer is a stacking deck.** One full-layout V2 case-study
+  card is on top; each scroll raises the next card so it stacks on
+  top of the previous one (covered cards scale back and peek at the
+  top, like Portfolio V2 Selected Work). Only after the last card
+  (Amora) is on top does the next scroll dive to Services.
+  Scrolling up unstacks in reverse, then back to About.
 - **Scrollable content finishes first.** If a layer's content overflows
   the viewport, wheel/swipe/keyboard scrolls that content to its end
   (or back to its top) before any gesture may change the layer
   (`useScrollChain`, with a momentum guard so one gesture never does
   both). The expanded case-study box and lightbox chain the same way.
 - **Back to the surface ascends.** The Contact button animates up
-  through every layer in reverse (Work horizontal included) at
+  through every layer in reverse (Work unstacking included) at
   250ms/step with particle bursts; any scroll/tap/key interrupts it.
 - **Case studies expand, they don't modal.** Clicking a block grows the
   box itself to fill the viewport; the full V2 process (research with
@@ -84,7 +83,7 @@ prashant-portfolio-3d-depth-vue/
 │   └── COMPONENTS.md           # component catalogue & props/emits
 ├── tests/
 │   └── e2e/
-│       └── portfolio.spec.js   # full dive journey, horizontal reveal,
+│       └── portfolio.spec.js   # full dive journey, card stacking,
 │                               # expand/collapse, scroll-lock, keyboard
 └── src/
     ├── main.js                 # createApp + global SCSS
@@ -104,7 +103,7 @@ prashant-portfolio-3d-depth-vue/
     │   ├── content.js          # profile, skills, services, process, layers
     │   └── projects.spec.js
     ├── composables/
-    │   ├── useLayerDive.js     # dive state machine (layers + work pairs)
+    │   ├── useLayerDive.js     # dive state machine (layers + work stack)
     │   ├── useLayerDive.spec.js
     │   ├── useParticles.js     # particle maths (pure, unit-tested)
     │   ├── useParticles.spec.js
@@ -130,8 +129,8 @@ prashant-portfolio-3d-depth-vue/
         ├── LayerShell/         # one depth layer, active-only visibility
         ├── HeroLayer/
         ├── AboutLayer/
-        ├── WorkLayer/          # horizontal 2-block case-study track
-        ├── CaseStudyCard/      # one block on the track
+        ├── WorkLayer/          # V2 stacking-deck of case-study cards
+        ├── CaseStudyCard/      # one full-layout card in the stack
         ├── CaseStudyExpanded/  # the box expanded in place (not a modal)
         ├── ServicesLayer/
         ├── ProcessLayer/
@@ -153,7 +152,7 @@ Component SCSS is scoped and imports global tokens explicitly:
 - **Copy & content:** edit `src/data/content.js` (profile, skills,
   services, process, layer order) — no component changes needed.
 - **Case studies:** edit/add entries in `src/data/projects.js`. The Work
-  track, pair stops and expanded process sections all render from data.
+  stack stops and expanded process sections all render from data.
   Projects are labelled **concept** (real work is under NDA) and carry no
   invented metrics — keep it that way.
 - **Look & feel:** palette, type and dive timing are tokens in
@@ -188,7 +187,7 @@ settings: branch protection on `main` (require PR + passing CI) and
 ## Scalability
 
 - **Data-driven content:** a new case study is one entry in
-  `src/data/projects.js` — track stops, pair count and the expanded
+  `src/data/projects.js` — stack stops and the expanded
   process sections derive from data. Copy changes live in
   `src/data/content.js`. Adding a layer = one entry in `layers` plus
   one component folder.
@@ -224,10 +223,10 @@ offline of the font CDN.
 ## Testing notes
 
 - **Unit** (`npm test`): dive state machine transitions (including the
-  horizontal-then-dive rule and expanded lock), particle maths, scroll
+  stack-then-dive rule and expanded lock), particle maths, scroll
   lock, data integrity, and every component's rendering/emits.
 - **E2E** (`npm run test:e2e`): real browser journey — dive to Contact,
-  horizontal reveal and reverse, expand → internal scroll → collapse
+  card stacking and unstacking, expand → internal scroll → collapse
   with the background layer provably unchanged, keyboard navigation.
   Runs on desktop Chrome and Pixel 7 emulation.
 

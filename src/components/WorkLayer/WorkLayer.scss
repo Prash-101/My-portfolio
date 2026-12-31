@@ -1,20 +1,55 @@
-@use '../../styles/variables' as *;@use '../../styles/mixins' as *;
-.work-layer__head{display:flex;justify-content:space-between;align-items:end;gap:16px;flex-wrap:wrap}
-.work-layer__controls{display:flex;align-items:center;gap:12px}
-.work-layer__scroll-label{font-family:$font-mono;font-size:10.5px;letter-spacing:.24em;text-transform:uppercase;color:$color-faint}
-.work-layer__viewport{overflow:hidden;height:clamp(440px,62dvh,580px);margin-top:22px}
-.work-layer{--work-card:calc((100% - 18px)/2);--work-step:calc(50% + 9px)}
-.work-layer__track{display:flex;gap:18px;height:100%;transform:translateX(calc(var(--pair,0) * -1 * var(--work-step)));transition:transform $dive-duration $dive-easing;will-change:transform;@include reduced-motion{transition:none}}
-.work-layer__progress{display:flex;align-items:center;gap:16px;margin-top:14px}.work-layer__bar{flex:1;height:2px;background:rgba(216,185,120,.18);border-radius:2px;overflow:hidden;span{display:block;height:100%;background:$color-accent;transform-origin:left;transition:transform .5s ease}}
-@include below($bp-mobile){
- /* 1 full block + 1/4 of the next peeking: card + gap + card/4 = 100%
-    => card = (100% - gap) / 1.25 = 80% - 9.6px (gap 12px);
-    step = card + gap = 80% + 2.4px. */
- .work-layer{--work-card:calc(80% - 9.6px);--work-step:calc(80% + 2.4px)}
- /* Last stop: no next block to peek, so the final block grows to
-    cover the full track width instead of leaving the peek gap empty.
-    flex-basis transitions on the card, in step with the track slide;
-    reversing shrinks it back to the 1 + 1/4 geometry. Desktop needs
-    no equivalent: its last pair already fills the track exactly. */
- .work-layer.is-last-stop .case-study-card:last-child{flex-basis:100%}
- .work-layer__viewport{height:clamp(400px,calc(100dvh - 238px),580px);margin-top:16px}.work-layer__track{gap:12px}.work-layer__scroll-label{display:none}}
+@use '../../styles/variables' as *;
+@use '../../styles/mixins' as *;
+
+/* V2 stacking deck: cards are absolutely stacked in the deck box.
+   Each card's top is offset by --stack-peek per level so covered
+   cards peek at the top; upcoming cards rise from below the deck. */
+.work-layer {
+  --stack-peek: 16px;
+}
+.work-layer__head {
+  display: flex; justify-content: space-between; align-items: end;
+  gap: 16px; flex-wrap: wrap;
+}
+.work-layer__controls { display: flex; align-items: center; gap: 12px; }
+.work-layer__scroll-label {
+  font-family: $font-mono; font-size: 10.5px; letter-spacing: 0.24em;
+  text-transform: uppercase; color: $color-faint;
+}
+.work-layer__deck {
+  position: relative;
+  overflow: hidden;
+  height: clamp(440px, 62dvh, 620px);
+  margin-top: 20px;
+  /* Room for the rising card's shadow without clipping the peek. */
+  border-radius: 28px;
+}
+.work-layer__progress {
+  display: flex; align-items: center; gap: 16px; margin-top: 14px;
+}
+.work-layer__count {
+  font-family: $font-mono; font-size: 11px; letter-spacing: 0.18em;
+  color: $color-faint; white-space: nowrap;
+}
+.work-layer__bar {
+  flex: 1; height: 2px; background: rgba(216, 185, 120, 0.18);
+  border-radius: 2px; overflow: hidden;
+  span {
+    display: block; height: 100%; background: $color-accent;
+    transform-origin: left; transition: transform 0.5s ease;
+    @include reduced-motion { transition: none; }
+  }
+}
+
+@include below($bp-mobile) {
+  .work-layer { --stack-peek: 12px; }
+  .work-layer__deck {
+    /* Sized so heading + deck + progress fit the layer exactly:
+       no inner overflow, so every scroll stacks the next card
+       instead of first nudging scrollable content. */
+    height: clamp(380px, calc(100dvh - 262px), 620px);
+    margin-top: 14px;
+  }
+  .work-layer__scroll-label { display: none; }
+  .work-layer__progress { margin-top: 12px; }
+}

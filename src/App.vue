@@ -49,13 +49,6 @@ import {
 
 const dive = useLayerDive();
 
-/** Mobile (<=820px, matches $bp-mobile): Work shows 1 + 1/4 peek. */
-const isMobile = ref(false);
-let mobileQuery = null;
-function syncViewport() {
-  isMobile.value = mobileQuery?.matches ?? false;
-  dive.setWorkStopCount(isMobile.value ? 4 : 3);
-}
 const scrollLock = useScrollLock();
 
 /** Incremented on every successful step to burst the particles. */
@@ -155,7 +148,7 @@ function stepForce(delta) {
 
 /**
  * Back to the surface: animate up through EVERY layer in reverse
- * (Contact → Process → Services → Work horizontal-reverse → About
+ * (Contact → Process → Services → Work unstacking in reverse → About
  * → Hero), one rush/surface transition + particle burst per step.
  * Paced at 250ms/step (user-requested); layer transitions shorten
  * during ascent (see .is-ascending) so each layer visibly passes
@@ -260,7 +253,7 @@ function expandProject(project, rect) {
   scrollLock.lock();
 }
 
-/** Collapse back into the track slot; dive input resumes. */
+/** Collapse back into its stack slot; dive input resumes. */
 function collapseProject() {
   if (expandClosing.value) return;
   expandClosing.value = true; // box shrinks back into its slot first
@@ -275,9 +268,6 @@ function collapseProject() {
 }
 
 onMounted(() => {
-  mobileQuery = window.matchMedia?.('(max-width: 820px)') ?? null;
-  syncViewport();
-  mobileQuery?.addEventListener?.('change', syncViewport);
   window.addEventListener('wheel', onWheel, { passive: false });
   window.addEventListener('pointerdown', interruptAscent);
   window.addEventListener('touchstart', onTouchStart, { passive: true });
@@ -287,7 +277,6 @@ onMounted(() => {
 
 onBeforeUnmount(() => {
   stopAscent();
-  mobileQuery?.removeEventListener?.('change', syncViewport);
   window.removeEventListener('pointerdown', interruptAscent);
   window.removeEventListener('wheel', onWheel);
   window.removeEventListener('touchstart', onTouchStart);
@@ -311,9 +300,7 @@ onBeforeUnmount(() => {
     >
       <WorkLayer
         v-if="layer.id === 'work'"
-        :pair="dive.workPair.value"
-        :stops="dive.workStopCount.value"
-        :window="isMobile ? 1 : 2"
+        :index="dive.workIndex.value"
         @expand="expandProject"
         @step="step"
       />

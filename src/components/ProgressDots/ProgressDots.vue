@@ -1,13 +1,13 @@
 <script setup>
 /**
- * ProgressDots — position indicator for stepped tracks (Work pairs).
+ * ProgressDots — position indicator for stepped decks (Work stack).
  * Props: `total` stops, `current` index. Decorative; the track itself
  * carries the accessible state.
  */
 defineProps({
   total: { type: Number, required: true },
   current: { type: Number, default: 0 },
-  /** How many consecutive dots are lit (Work: 2 blocks visible). */
+  /** How many consecutive dots are lit (Work stack: 1 top card). */
   window: { type: Number, default: 1 },
 });
 </script>

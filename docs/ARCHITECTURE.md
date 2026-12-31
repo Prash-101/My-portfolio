@@ -9,7 +9,7 @@ and bursts particles when a step succeeds.
 State:
 
 - `layerIndex` — current layer (0 Hero … 5 Contact)
-- `workPair` — horizontal stop on the Work layer (0, 1, 2)
+- `workIndex` — top card of the Work stacking deck (0 Aura … 3 Amora)
 - `direction` — +1 diving, −1 surfacing (drives animation + particles)
 - `isExpanded` — while true, all dive input is ignored
 
@@ -17,18 +17,18 @@ Transitions:
 
 ```
 next():  if expanded → no-op
-         if on Work and workPair < 2 → workPair++        (slide)
+         if on Work and workIndex < 3 → workIndex++      (stack next)
          else if layerIndex < 5     → layerIndex++       (dive)
 
 prev():  if expanded → no-op
-         if on Work and workPair > 0 → workPair--        (slide back)
+         if on Work and workIndex > 0 → workIndex--      (unstack)
          else if layerIndex > 0     → layerIndex--
-              (landing back on Work sets workPair = 2, so the
-               horizontal journey replays in reverse)
+              (landing back on Work sets workIndex = 3, so the
+               deck unstacks in reverse)
 ```
 
 This gives the exact journey: Hero → About →
-Work [Aura+Savoria → Savoria+Shopora → Shopora+Amora] →
+Work [Aura → Savoria → Shopora → Amora, stacked] →
 Services → Process → Contact, fully reversible.
 
 ## Rendering layers
@@ -68,7 +68,7 @@ independent guards keep the background frozen:
 3. overscroll containment on the sheet itself.
 
 Collapse (button / Escape) reverses all three and returns to the exact
-pair/slot the user left. Hi-fi tiles open a lightbox inside the sheet;
+stack slot the user left. Hi-fi tiles open a lightbox inside the sheet;
 Escape closes the lightbox first, then the box.
 
 ## Data flow
@@ -76,7 +76,7 @@ Escape closes the lightbox first, then the box.
 ```
 data/content.js ─┐
 data/projects.js ┼→ layer components (props / direct import)
-                 └→ useLayerDive (layer order, pair count)
+                 └→ useLayerDive (layer order, stack count)
 
 App.vue ── wheel/touch/keys ─→ useLayerDive.next()/prev()
         └─ burst++ ───────────→ ParticleCanvas (motion blur)
@@ -84,12 +84,12 @@ WorkLayer ── expand(project) ─→ App ─→ CaseStudyExpanded + locks
 ```
 
 Content is data, not markup: adding a case study or reordering layers
-is a `src/data/` edit. Pair count derives from `projects.length - 1`.
+is a `src/data/` edit. Stack count derives from `projects.length`.
 
 ## Scalability & extension points
 
 - **Add a case study:** one object in `src/data/projects.js`. The Work
-  track, pair stops (`projects.length - 1`), expanded sections and data
+  stack stops (`projects.length`), expanded sections and data
   tests all derive from it — zero component changes.
 - **Add a layer:** one entry in `layers` (`src/data/content.js`), one
   component folder following the convention, one line in App's

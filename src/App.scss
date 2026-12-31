@@ -9,3 +9,5 @@
 .app.is-ascending .layer-shell{
  transition:opacity 300ms $dive-easing,transform 300ms $dive-easing,filter 300ms $dive-easing,visibility 0s linear 300ms;
  &.is-active{transition-delay:0s}}
+/* Ascent unstacks Work at 250ms/step: cards keep pace. */
+.app.is-ascending .case-study-card{transition-duration:300ms}

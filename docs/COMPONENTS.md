@@ -14,7 +14,7 @@ are composed from these — no duplicated button/chip/heading styles anywhere.
 | `BaseChip` | Pill label (skills, deliverables) | `tone`: `soft` \| `outline` | `<BaseChip tone="soft">Vue.js</BaseChip>` |
 | `BaseCard` | Frosted panel surface | `as` (tag), `padded` | `<BaseCard as="li">…</BaseCard>` |
 | `SectionHeading` | Eyebrow + heading pair | `eyebrow`, `title`, `align` | `<SectionHeading eyebrow="About" title="…" />` (slot for multi-line) |
-| `ProgressDots` | Stepped-track position | `total`, `current` | `<ProgressDots :total="3" :current="pair" />` |
+| `ProgressDots` | Stepped-track position | `total`, `current` | `<ProgressDots :total="4" :current="index" />` |
 | `MasonryGrid` | CSS-columns masonry | `columns` (default 3, responsive) | `<MasonryGrid><div>…</div></MasonryGrid>` |
 | `Lightbox` | Full-screen enlarged view | `open`, `label` · emits `close` | `<Lightbox :open="x" @close="x = null">…</Lightbox>` |
 | `PersonaCard` | Research persona | `name`, `need` | `<PersonaCard :name="p.name" :need="p.need" />` |
@@ -30,8 +30,8 @@ are composed from these — no duplicated button/chip/heading styles anywhere.
 | `LayerShell` | One depth layer; only the active one is visible/interactive | `id`, `label`, `active`, `direction` | — (default slot) |
 | `HeroLayer` | Surface: profile photo, name, role, intro | — (reads `data/content.js`) | — |
 | `AboutLayer` | Bio + skill chips | — | — |
-| `WorkLayer` | Horizontal track, 2 case-study blocks visible, arrows + dots | `pair` (0–2) | `expand(project)`, `step(±1)` |
-| `CaseStudyCard` | V2 Selected Work card: number+name, concept pill, subtitle, collage, description, Read case study button | `project` | `expand(project, rect)` |
+| `WorkLayer` | V2 stacking deck: full-layout cards stack on scroll, arrows + count + dots | `index` (0–3, top card) | `expand(project, rect)`, `step(±1)` |
+| `CaseStudyCard` | V2 Selected Work card: number+name, concept pill, subtitle, collage, description, Read case study button | `project`, `active` (top of stack) | `expand(project, rect)` |
 | `CaseStudyCollage` | V2 masonry mini-tile collage (photo/logo/palette/type/feature tiles) | `project` (`project.card.tiles`) | — |
 | `CaseStudyExpanded` | Box expanded in place; full process, internal scroll, lightbox | `project` | `collapse` |
 | `ServicesLayer` | Numbered services list | — | — |
@@ -43,7 +43,7 @@ are composed from these — no duplicated button/chip/heading styles anywhere.
 
 | Composable | Purpose | Key API |
 |---|---|---|
-| `useLayerDive` | Dive state machine: layers + Work horizontal pairs + expanded lock | `layerIndex`, `workPair`, `direction`, `currentLayer`, `next()`, `prev()`, `goTo(i)`, `setExpanded(bool)` |
+| `useLayerDive` | Dive state machine: layers + Work stacking deck + expanded lock | `layerIndex`, `workIndex`, `direction`, `currentLayer`, `next()`, `prev()`, `goTo(i)`, `setExpanded(bool)` |
 | `useParticles` | Pure particle maths for motion-blur streaks | `createParticles`, `stepParticles`, `projectParticle`, `decayVelocity` |
 | `useScrollLock` | Freeze/restore body scroll | `isLocked`, `lock()`, `unlock()` |
 

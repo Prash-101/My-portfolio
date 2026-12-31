@@ -1,14 +1,15 @@
 <script setup>
 /**
- * WorkLayer — Selected Work as a horizontal track of case-study blocks.
+ * WorkLayer — Selected Work as a V2-style stacking deck.
  *
- * Desktop: two blocks visible, 3 pair stops. Mobile: one full block
- * plus a 1/4 peek of the next, 4 stops — every case study is fully
- * shown, and at the last stop the final block grows to cover the
- * whole track width (no empty peek gap). Scrolling (App via
- * useLayerDive) slides the track by one
- * block; only after the last stop does the next scroll dive to
- * Services. Prev/next arrows mirror the same steps.
+ * One full-layout V2 case-study card is on top. Each scroll
+ * (App via useLayerDive) raises the next card from below so it
+ * stacks on top of the previous one; covered cards scale/tip
+ * back slightly and peek out at the top edge, exactly like the
+ * Portfolio V2 Selected Work stack. Only after the last card
+ * (Amora) is on top does the next scroll dive to Services;
+ * scrolling up unstacks in reverse, then back to About.
+ * Up/down arrows mirror the same steps.
  */
 import { computed } from 'vue';
 import { projects } from '@/data/projects.js';
@@ -18,51 +19,70 @@ import BaseButton from '@/components/BaseButton/BaseButton.vue';
 import ProgressDots from '@/components/ProgressDots/ProgressDots.vue';
 
 const props = defineProps({
-  /** Current stop: 0..stops-1 (see useLayerDive work stops). */
-  pair: { type: Number, default: 0 },
-  /** Total stops: 3 desktop pairs, 4 mobile singles. */
-  stops: { type: Number, default: 3 },
-  /** Lit progress dots: blocks (fully) visible at once. */
-  window: { type: Number, default: 2 },
+  /** Top card of the deck: 0..projects.length-1. */
+  index: { type: Number, default: 0 },
 });
 const emit = defineEmits(['expand', 'step']);
 
-/**
- * Track offset: each stop slides exactly one block + gap. The step
- * length is a CSS variable (--work-step) so the mobile 1 + 1/4-peek
- * geometry and desktop 2-up geometry share this one transform.
- */
-const trackStyle = computed(() => ({ '--pair': props.pair }));
+const lastIndex = computed(() => projects.length - 1);
+const isLast = computed(() => props.index >= lastIndex.value);
 
-const pairCount = computed(() => props.stops);
+/**
+ * Per-card stack geometry. Every card's top edge sits one peek
+ * step lower than the card beneath it, so covered cards show a
+ * strip at the top; covered cards also scale back a touch per
+ * level of depth. Upcoming cards wait below the deck and rise.
+ */
+function cardStyle(i) {
+  const depth = props.index - i; // >0 covered, 0 top, <0 upcoming
+  return {
+    '--stack-top': `calc(var(--stack-peek) * ${i})`,
+    '--stack-scale': depth > 0 ? String(1 - depth * 0.025) : '1',
+    '--stack-dim': depth > 0 ? String(1 - depth * 0.14) : '1',
+    zIndex: i + 1,
+  };
+}
+function cardClass(i) {
+  return {
+    'is-top': i === props.index,
+    'is-stacked': i < props.index,
+    'is-upcoming': i > props.index,
+  };
+}
 </script>
 
 <template>
-  <div class="work-layer" :class="{ 'is-last-stop': pair >= pairCount - 1 }">
+  <div class="work-layer" :class="{ 'is-last-card': isLast }">
     <div class="work-layer__head">
       <SectionHeading eyebrow="Selected Work · Concept Projects">Work that <em>goes deep.</em></SectionHeading>
-      <div class="work-layer__controls"><span class="work-layer__scroll-label">{{ pair >= pairCount - 1 ? 'Scroll to dive deeper' : 'Scroll for more' }}</span>
-        <BaseButton variant="icon" aria-label="Previous case studies" :disabled="pair <= 0" @click="emit('step', -1)">
-          ←
+      <div class="work-layer__controls">
+        <span class="work-layer__scroll-label">{{ isLast ? 'Scroll to dive deeper' : 'Scroll to stack next' }}</span>
+        <BaseButton variant="icon" aria-label="Previous case study" :disabled="index <= 0" @click="emit('step', -1)">
+          ↑
         </BaseButton>
-        <BaseButton variant="icon" aria-label="Next case studies" :disabled="pair >= pairCount - 1" @click="emit('step', 1)">
-          →
+        <BaseButton variant="icon" aria-label="Next case study" :disabled="isLast" @click="emit('step', 1)">
+          ↓
         </BaseButton>
       </div>
     </div>
 
-    <div class="work-layer__viewport">
-      <div class="work-layer__track" :style="trackStyle" data-testid="work-track" :data-pair="pair">
-        <CaseStudyCard
-          v-for="project in projects"
-          :key="project.id"
-          :project="project"
-          @expand="emit('expand', $event)"
-        />
-      </div>
+    <div class="work-layer__deck" data-testid="work-deck" :data-index="index">
+      <CaseStudyCard
+        v-for="(project, i) in projects"
+        :key="project.id"
+        :project="project"
+        :active="i === index"
+        :class="cardClass(i)"
+        :style="cardStyle(i)"
+        @expand="(p, rect) => emit('expand', p, rect)"
+      />
     </div>
 
-    <div class="work-layer__progress"><div class="work-layer__bar"><span :style="{transform:`scaleX(${pair/(pairCount-1)})`}"></span></div><ProgressDots :total="projects.length" :current="pair" :window="window" /></div>
+    <div class="work-layer__progress">
+      <span class="work-layer__count">{{ index + 1 }} / {{ projects.length }}</span>
+      <div class="work-layer__bar"><span :style="{ transform: `scaleX(${index / lastIndex})` }"></span></div>
+      <ProgressDots :total="projects.length" :current="index" :window="1" />
+    </div>
   </div>
 </template>
 

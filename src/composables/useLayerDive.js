@@ -6,11 +6,13 @@ import { projects } from '@/data/projects.js';
  * useLayerDive — the scroll state machine for the whole portfolio.
  *
  * The page is a stack of layers in Z-space. One scroll gesture dives
- * one step deeper (or back). The Work layer is special: it first
- * slides horizontally through case-study pairs, and only when the
- * last pair is shown does the next scroll dive to Services.
+ * one step deeper (or back). The Work layer is special: it is a
+ * V2-style stacking deck of full-layout case-study cards — each
+ * scroll stacks the next card on top of the previous one, and only
+ * when the last card (Amora) is on top does the next scroll dive
+ * to Services.
  *
- *   Hero → About → Work [Aura+Savoria → Savoria+Shopora → Shopora+Amora]
+ *   Hero → About → Work [Aura → Savoria → Shopora → Amora stacked]
  *        → Services → Process → Contact
  *
  * Scrolling up reverses the exact same path. While a case-study box
@@ -21,21 +23,14 @@ import { projects } from '@/data/projects.js';
 /** Index of the Work layer within `layers`. */
 export const WORK_LAYER_INDEX = layers.findIndex((layer) => layer.id === 'work');
 
-/** Horizontal stops on the Work layer: 2 blocks visible, slide by one. */
-export const WORK_PAIR_COUNT = projects.length - 1; // 4 projects → 3 pairs
+/** Cards in the Work stacking deck: one stop per case study. */
+export const WORK_STACK_COUNT = projects.length; // 4 cards, 4 stops
 
 export function useLayerDive() {
-  /**
-   * Horizontal stops on Work. Desktop shows 2 blocks → 3 pair stops.
-   * Mobile shows 1 full block + 1/4 peek of the next → 4 stops, so
-   * every case study gets fully shown before diving to Services.
-   * App sets this from the viewport breakpoint.
-   */
-  const workStopCount = ref(WORK_PAIR_COUNT);
   /** Current layer index (0 = surface). */
   const layerIndex = ref(0);
-  /** Current horizontal pair on the Work layer (0 = first two blocks). */
-  const workPair = ref(0);
+  /** Top card of the Work stacking deck (0 = Aura on top). */
+  const workIndex = ref(0);
   /** +1 diving deeper, -1 surfacing. Drives animation/particle direction. */
   const direction = ref(1);
   /** True while a case-study box is expanded — dive input is locked. */
@@ -44,23 +39,23 @@ export function useLayerDive() {
   const currentLayer = computed(() => layers[layerIndex.value]);
   const isWorkLayer = computed(() => layerIndex.value === WORK_LAYER_INDEX);
   const canGoNext = computed(
-    () => isWorkLayer.value && workPair.value < workStopCount.value - 1
+    () => isWorkLayer.value && workIndex.value < WORK_STACK_COUNT - 1
       ? true
       : layerIndex.value < layers.length - 1,
   );
   const canGoPrev = computed(
-    () => (isWorkLayer.value && workPair.value > 0) || layerIndex.value > 0,
+    () => (isWorkLayer.value && workIndex.value > 0) || layerIndex.value > 0,
   );
 
   /**
-   * Advance one step: slide the Work track first, dive layers otherwise.
+   * Advance one step: stack the next Work card first, dive layers otherwise.
    * @returns {boolean} whether anything moved (App uses this to burst particles)
    */
   function next() {
     if (isExpanded.value) return false;
     direction.value = 1;
-    if (isWorkLayer.value && workPair.value < workStopCount.value - 1) {
-      workPair.value += 1;
+    if (isWorkLayer.value && workIndex.value < WORK_STACK_COUNT - 1) {
+      workIndex.value += 1;
       return true;
     }
     if (layerIndex.value < layers.length - 1) {
@@ -74,15 +69,15 @@ export function useLayerDive() {
   function prev() {
     if (isExpanded.value) return false;
     direction.value = -1;
-    if (isWorkLayer.value && workPair.value > 0) {
-      workPair.value -= 1;
+    if (isWorkLayer.value && workIndex.value > 0) {
+      workIndex.value -= 1;
       return true;
     }
     if (layerIndex.value > 0) {
       layerIndex.value -= 1;
-      // Surfacing back into Work lands on the last pair, so the
-      // horizontal journey replays in reverse.
-      if (isWorkLayer.value) workPair.value = workStopCount.value - 1;
+      // Surfacing back into Work lands on the last card, so the
+      // deck unstacks in reverse (Amora → … → Aura → About).
+      if (isWorkLayer.value) workIndex.value = WORK_STACK_COUNT - 1;
       return true;
     }
     return false;
@@ -95,15 +90,10 @@ export function useLayerDive() {
     if (target === layerIndex.value) return false;
     direction.value = target > layerIndex.value ? 1 : -1;
     layerIndex.value = target;
-    if (isWorkLayer.value) workPair.value = direction.value === 1 ? 0 : workStopCount.value - 1;
+    if (isWorkLayer.value) workIndex.value = direction.value === 1 ? 0 : WORK_STACK_COUNT - 1;
     return true;
   }
 
-  /** Set Work stops for the viewport (3 desktop pairs / 4 mobile singles). */
-  function setWorkStopCount(count) {
-    workStopCount.value = Math.max(1, count);
-    if (workPair.value > workStopCount.value - 1) workPair.value = workStopCount.value - 1;
-  }
 
   /** Lock/unlock dive input while a case-study box is expanded. */
   function setExpanded(value) {
@@ -112,7 +102,7 @@ export function useLayerDive() {
 
   return {
     layerIndex,
-    workPair,
+    workIndex,
     direction,
     isExpanded,
     currentLayer,
@@ -123,7 +113,5 @@ export function useLayerDive() {
     prev,
     goTo,
     setExpanded,
-    workStopCount,
-    setWorkStopCount,
   };
 }

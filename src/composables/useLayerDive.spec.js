@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { useLayerDive, WORK_PAIR_COUNT } from './useLayerDive.js';
+import { useLayerDive, WORK_STACK_COUNT } from './useLayerDive.js';
 
 describe('useLayerDive', () => {
   it('starts on the hero layer', () => {
@@ -14,33 +14,33 @@ describe('useLayerDive', () => {
     expect(dive.currentLayer.value.id).toBe('about');
     expect(dive.next()).toBe(true);
     expect(dive.currentLayer.value.id).toBe('work');
-    expect(dive.workPair.value).toBe(0);
+    expect(dive.workIndex.value).toBe(0);
   });
 
-  it('slides horizontally through case-study pairs before diving on', () => {
+  it('stacks case-study cards one per scroll before diving on', () => {
     const dive = useLayerDive();
-    dive.goTo(2); // work
-    // 4 projects, 2 visible → 3 pair stops, 2 horizontal moves.
-    expect(WORK_PAIR_COUNT).toBe(3);
-    expect(dive.next()).toBe(true);
-    expect(dive.workPair.value).toBe(1);
-    expect(dive.currentLayer.value.id).toBe('work');
-    expect(dive.next()).toBe(true);
-    expect(dive.workPair.value).toBe(2);
-    // Last pair shown: the next scroll dives to Services.
+    dive.goTo(2); // work — Aura on top
+    // 4 projects → 4 stack stops, 3 stacking moves.
+    expect(WORK_STACK_COUNT).toBe(4);
+    for (const top of [1, 2, 3]) {
+      expect(dive.next()).toBe(true);
+      expect(dive.workIndex.value).toBe(top);
+      expect(dive.currentLayer.value.id).toBe('work');
+    }
+    // Amora on top: the next scroll dives to Services.
     expect(dive.next()).toBe(true);
     expect(dive.currentLayer.value.id).toBe('services');
   });
 
-  it('reverses exactly: services → last pair → first pair → about', () => {
+  it('reverses exactly: services → Amora → unstack → Aura → about', () => {
     const dive = useLayerDive();
     dive.goTo(3); // services
     expect(dive.prev()).toBe(true);
     expect(dive.currentLayer.value.id).toBe('work');
-    expect(dive.workPair.value).toBe(WORK_PAIR_COUNT - 1);
-    dive.prev();
-    dive.prev();
-    expect(dive.workPair.value).toBe(0);
+    expect(dive.workIndex.value).toBe(WORK_STACK_COUNT - 1); // Amora
+    dive.prev(); dive.prev(); dive.prev(); // unstack to Aura
+    expect(dive.workIndex.value).toBe(0);
+    expect(dive.currentLayer.value.id).toBe('work');
     expect(dive.prev()).toBe(true);
     expect(dive.currentLayer.value.id).toBe('about');
   });
@@ -71,35 +71,5 @@ describe('useLayerDive', () => {
     expect(dive.direction.value).toBe(1);
     dive.prev();
     expect(dive.direction.value).toBe(-1);
-  });
-});
-
-describe('useLayerDive mobile work stops (1 full + 1/4 peek)', () => {
-  it('uses 4 stops so every case study is fully shown before Services', () => {
-    const dive = useLayerDive();
-    dive.setWorkStopCount(4);
-    dive.goTo(2); // work
-    expect(dive.next()).toBe(true); // stop 1
-    expect(dive.next()).toBe(true); // stop 2
-    expect(dive.next()).toBe(true); // stop 3 = Amora full
-    expect(dive.currentLayer.value.id).toBe('work');
-    expect(dive.next()).toBe(true); // only now Services
-    expect(dive.currentLayer.value.id).toBe('services');
-    // Reverse lands on last stop and replays all the way back.
-    expect(dive.prev()).toBe(true);
-    expect(dive.workPair.value).toBe(3);
-    dive.prev(); dive.prev(); dive.prev();
-    expect(dive.workPair.value).toBe(0);
-    expect(dive.prev()).toBe(true);
-    expect(dive.currentLayer.value.id).toBe('about');
-  });
-
-  it('clamps the stop when switching back to desktop pairs', () => {
-    const dive = useLayerDive();
-    dive.setWorkStopCount(4);
-    dive.goTo(2);
-    dive.next(); dive.next(); dive.next();
-    dive.setWorkStopCount(3);
-    expect(dive.workPair.value).toBe(2);
   });
 });

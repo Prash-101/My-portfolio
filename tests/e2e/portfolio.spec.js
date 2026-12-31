@@ -11,8 +11,8 @@ const SETTLE_MS = 900;
 async function navState(page) {
   return page.evaluate(() => {
     const layer = document.querySelector('.app')?.dataset.currentLayer;
-    const pair = document.querySelector('[data-testid="work-track"]')?.dataset.pair;
-    return `${layer}:${pair}`;
+    const index = document.querySelector('[data-testid="work-deck"]')?.dataset.index;
+    return `${layer}:${index}`;
   });
 }
 
@@ -44,16 +44,15 @@ test.beforeEach(async ({ page }) => {
 });
 
 test('dives layer by layer to Contact', async ({ page }) => {
-  const mobile = page.viewportSize().width <= 820;
   await dive(page);
   expect(await currentLayer(page)).toBe('about');
   await dive(page);
   expect(await currentLayer(page)).toBe('work');
-  // Work layer: horizontal reveals first (desktop 2 pair moves,
-  // mobile 3 single moves), then Services → Process → Contact.
+  // Work layer: stack Savoria, Shopora, Amora first (3 moves on
+  // every viewport), then Services → Process → Contact.
   await dive(page);
   await dive(page);
-  if (mobile) await dive(page);
+  await dive(page);
   await dive(page);
   expect(await currentLayer(page)).toBe('services');
   await dive(page);
@@ -63,57 +62,85 @@ test('dives layer by layer to Contact', async ({ page }) => {
   await expect(page.getByRole('link', { name: /LinkedIn/ })).toBeVisible();
 });
 
-test('work layer reveals case studies horizontally before diving on', async ({ page }) => {
+test('work layer stacks case-study cards on scroll before diving on', async ({ page }) => {
   const mobile = page.viewportSize().width <= 820;
-  await dive(page); // about
-  await dive(page); // work — Aura first
-  await expect(page.locator('[data-project="aura"]')).toBeVisible();
-
-  // Geometry: desktop 2 full blocks; mobile 1 full + ~1/4 peek.
   const vw = page.viewportSize().width;
-  const aura = await page.locator('[data-project="aura"]').boundingBox();
-  const savoria = await page.locator('[data-project="savoria"]').boundingBox();
-  expect(aura.x).toBeGreaterThanOrEqual(0);
-  expect(aura.x + aura.width).toBeLessThanOrEqual(vw + 1); // first fully visible
+  await dive(page); // about
+  await dive(page); // work — Aura on top of the deck
+  const deck = page.locator('[data-testid="work-deck"]');
+  await expect(deck).toHaveAttribute('data-index', '0');
+  const aura = page.locator('[data-project="aura"]');
+  await expect(aura).toHaveClass(/is-top/);
+  // One full-layout box: (nearly) full width, centred, in viewport.
+  const auraBox = await aura.boundingBox();
+  expect(auraBox.width).toBeGreaterThan(vw * (mobile ? 0.85 : 0.6));
+  expect(auraBox.x).toBeGreaterThanOrEqual(0);
+  expect(auraBox.x + auraBox.width).toBeLessThanOrEqual(vw + 1);
+  // Upcoming cards wait below the deck, not beside the top card.
+  const savoriaBox0 = await page.locator('[data-project="savoria"]').boundingBox();
+  expect(savoriaBox0.y).toBeGreaterThan(auraBox.y + auraBox.height - 4);
+
+  // Scroll: Savoria rises and stacks ON TOP of Aura; Aura peeks
+  // above it (its top edge is higher) and scales back.
+  await dive(page);
+  await expect(deck).toHaveAttribute('data-index', '1');
+  expect(await currentLayer(page)).toBe('work');
+  const savoria = page.locator('[data-project="savoria"]');
+  await expect(savoria).toHaveClass(/is-top/);
+  await expect(aura).toHaveClass(/is-stacked/);
+  const auraStacked = await aura.boundingBox();
+  const savoriaBox = await savoria.boundingBox();
+  expect(auraStacked.y).toBeLessThan(savoriaBox.y); // peek strip above
+  expect(savoriaBox.y - auraStacked.y).toBeGreaterThanOrEqual(6);
+  expect(auraStacked.width).toBeLessThan(auraBox.width); // scaled back
+  // Z-order: Savoria paints over Aura where they overlap.
+  const topAtOverlap = await page.evaluate(() => {
+    const r = document.querySelector('[data-project="savoria"]').getBoundingClientRect();
+    return document.elementFromPoint(r.x + r.width / 2, r.y + 30)
+      ?.closest('[data-project]')?.dataset.project;
+  });
+  expect(topAtOverlap).toBe('savoria');
+
+  // Expand from the stacked top card, collapse back onto the deck.
+  await page.getByRole('button', { name: 'Read Savoria case study' }).click();
+  await expect(page.locator('[data-expanded="savoria"]')).toBeVisible();
+  await page.getByRole('button', { name: /Collapse/ }).click();
+  await expect(page.locator('[data-expanded="savoria"]')).toBeHidden();
+  await expect(deck).toHaveAttribute('data-index', '1');
+
+  // Stack Shopora, then Amora; still Work until Amora is on top.
+  await dive(page);
+  await expect(deck).toHaveAttribute('data-index', '2');
+  await dive(page);
+  await expect(deck).toHaveAttribute('data-index', '3');
+  expect(await currentLayer(page)).toBe('work');
+  const amora = page.locator('[data-project="amora"]');
+  await expect(amora).toHaveClass(/is-top/);
+  const amoraBox = await amora.boundingBox();
+  // Last card: full deck width on mobile; on desktop a centred
+  // V2-width box (max 1040px) with equal side margins, no offset gap.
+  const deckBox = await deck.boundingBox();
+  const gapRight = deckBox.x + deckBox.width - (amoraBox.x + amoraBox.width);
+  const gapLeft = amoraBox.x - deckBox.x;
   if (mobile) {
-    const peek = vw - savoria.x;
-    expect(peek / savoria.width).toBeGreaterThan(0.15);
-    expect(peek / savoria.width).toBeLessThan(0.35); // ~1/4 peeking
+    expect(gapRight).toBeLessThan(24);
+    expect(gapLeft).toBeLessThan(24);
   } else {
-    expect(savoria.x + savoria.width).toBeLessThanOrEqual(vw + 1); // second full
+    expect(amoraBox.width).toBeGreaterThan(1000);
+    expect(Math.abs(gapRight - gapLeft)).toBeLessThan(2);
   }
+  await expect(page.locator('.work-layer__count')).toHaveText('4 / 4');
 
-  // Slide through every stop; Amora must be fully shown before Services.
-  const stops = mobile ? 3 : 2;
-  for (let i = 0; i < stops; i += 1) {
-    await dive(page);
-    expect(await currentLayer(page)).toBe('work');
-  }
-  const amora = await page.locator('[data-project="amora"]').boundingBox();
-  expect(amora.x + amora.width).toBeLessThanOrEqual(vw + 1);
-  // Last stop fills the track: no empty peek gap on the right.
-  // Mobile Amora grows to full track width; desktop last pair is flush.
-  const trackRight = await page.locator('.work-layer__viewport')
-    .evaluate((el) => el.getBoundingClientRect().right);
-  expect(trackRight - (amora.x + amora.width)).toBeLessThan(24);
-  expect(trackRight - (amora.x + amora.width)).toBeGreaterThanOrEqual(-1);
-
-  await dive(page); // now the main dive continues
+  await dive(page); // only now the main dive continues
   expect(await currentLayer(page)).toBe('services');
 
-  // Reverse: back through every stop, then About.
-  for (let i = 0; i < stops + 1; i += 1) {
+  // Reverse: unstack Amora → Shopora → Savoria → Aura, then About.
+  for (const idx of ['3', '2', '1', '0']) {
     await surface(page);
     expect(await currentLayer(page)).toBe('work');
+    await expect(deck).toHaveAttribute('data-index', idx);
   }
-  if (mobile) {
-    // Back at the first stop the 1 + 1/4 peek geometry is restored.
-    const auraBack = await page.locator('[data-project="aura"]').boundingBox();
-    const savoriaBack = await page.locator('[data-project="savoria"]').boundingBox();
-    expect(auraBack.width).toBeLessThan(vw * 0.85);
-    expect((vw - savoriaBack.x) / savoriaBack.width).toBeGreaterThan(0.15);
-    expect((vw - savoriaBack.x) / savoriaBack.width).toBeLessThan(0.35);
-  }
+  await expect(aura).toHaveClass(/is-top/);
   await surface(page);
   expect(await currentLayer(page)).toBe('about');
 });
@@ -196,8 +223,8 @@ test('back to surface ascends through every layer in reverse', async ({ page }) 
   const seen = await page.evaluate(() => window.__ascentSeen);
   // Every intermediate layer was current, in exact reverse order.
   expect(seen).toEqual(['process', 'services', 'work', 'about', 'hero']);
-  // 250ms/step: 8 steps mobile (work reverses) / 5 desktop, with slack.
-  const steps = page.viewportSize().width <= 820 ? 8 : 5;
+  // 250ms/step: 8 steps (Work unstacks 3 cards), with slack.
+  const steps = 8;
   expect(Date.now() - startedAt).toBeLessThan(steps * 250 + 1600);
 });
 
@@ -311,9 +338,10 @@ test('expand grows from card slot, collapse shrinks back', async ({ page }) => {
   expect(midBox.width).toBeGreaterThan(cardBox.width * 0.8);
   await page.waitForTimeout(700);
   const fullBox = await expanded.boundingBox();
-  // Mobile card is already ~80% wide (1 + 1/4 peek), desktop ~50%.
-  const ratio = page.viewportSize().width <= 820 ? 1.15 : 1.4;
-  expect(fullBox.width).toBeGreaterThan(cardBox.width * ratio);
+  // Full-layout stack card is already deck-wide; the expanded sheet
+  // matches its width and grows to (near) full viewport height.
+  expect(fullBox.width).toBeGreaterThan(cardBox.width * 0.9);
+  expect(fullBox.height).toBeGreaterThan(cardBox.height * 1.05);
   await page.getByRole('button', { name: /Collapse/ }).click();
   await page.waitForTimeout(250);
   await expect(expanded).toBeVisible(); // still shrinking, not instant-unmount
@@ -323,10 +351,10 @@ test('expand grows from card slot, collapse shrinks back', async ({ page }) => {
   expect(Math.abs(backBox.width - cardBox.width)).toBeLessThan(2);
 });
 
-test('last stop (Amora) has no huge empty space below on mobile', async ({ page }) => {
+test('last card (Amora) has no huge empty space below on mobile', async ({ page }) => {
   test.skip(page.viewportSize().width > 820, 'mobile geometry');
   await dive(page); await dive(page);
-  await dive(page); await dive(page); await dive(page); // Amora stop
+  await dive(page); await dive(page); await dive(page); // Amora on top
   const vh = page.viewportSize().height;
   const progress = await page.locator('.work-layer__progress').boundingBox();
   const card = await page.locator('[data-project="amora"]').boundingBox();

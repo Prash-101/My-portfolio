@@ -8,10 +8,15 @@
  */
 import CaseStudyCollage from '@/components/CaseStudyCollage/CaseStudyCollage.vue';
 
-const props = defineProps({ project: { type: Object, required: true } });
+const props = defineProps({
+  project: { type: Object, required: true },
+  /** Only the top card of the stack is interactive/focusable. */
+  active: { type: Boolean, default: true },
+});
 const emit = defineEmits(['expand']);
 
 function expand(e) {
+  if (!props.active) return;
   const card = e.currentTarget.closest('[data-project]');
   emit('expand', props.project, card?.getBoundingClientRect());
 }
@@ -21,6 +26,8 @@ function expand(e) {
   <article
     class="case-study-card"
     :data-project="project.id"
+    :aria-hidden="!active"
+    :inert="!active"
     :style="{ background: project.card.bg }"
     @click="expand"
   >
@@ -37,6 +44,7 @@ function expand(e) {
       <p>{{ project.card.description }}</p>
       <button
         class="case-study-card__read"
+        :tabindex="active ? 0 : -1"
         :aria-label="`Read ${project.name} case study`"
         @click.stop="expand"
       >

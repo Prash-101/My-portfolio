@@ -1,22 +1,49 @@
 @use '../../styles/variables' as *;
 @use '../../styles/mixins' as *;
 
-/* V2 Selected Work card, fitted to the Work-layer viewport height:
-   header + subtitle + collage (flexes) + description/button footer,
-   so nothing clips and no whitespace pool forms on mobile. */
+/* V2 Selected Work card in the stacking deck: one full-layout box
+   (centred, max 1040px like V2) whose top edge steps down by
+   --stack-peek per level. The next card rises from below and stacks
+   over it; covered cards scale back and dim, peeking at the top.
+   Transform/opacity only — cheap on low-spec phones. */
 .case-study-card {
+  position: absolute;
+  left: 0; right: 0;
+  top: var(--stack-top, 0px);
+  bottom: 0;
+  width: 100%;
+  max-width: 1040px;
+  margin-inline: auto;
   cursor: pointer;
-  flex: 0 0 var(--work-card, calc((100% - 18px) / 2));
   display: flex;
   flex-direction: column;
   border-radius: 24px;
   border: 1px solid rgba(243, 234, 217, 0.12);
+  box-shadow: 0 -18px 48px rgba(0, 0, 0, 0.45);
   color: $color-text;
   padding: clamp(16px, 2.2vw, 26px);
   overflow: hidden;
-  transition: border-color 0.25s, flex-basis $dive-duration $dive-easing;
+  transform-origin: 50% 0;
+  transition:
+    transform $dive-duration $dive-easing,
+    filter $dive-duration $dive-easing,
+    border-color 0.25s;
   @include reduced-motion { transition: none; }
   &:hover { border-color: rgba(216, 185, 120, 0.45); }
+
+  /* On top of the deck: full size, the only interactive card. */
+  &.is-top { transform: none; filter: none; }
+  /* Covered by later cards: tip/scale back, dim, peek at the top. */
+  &.is-stacked {
+    transform: scale(var(--stack-scale, 0.975));
+    filter: brightness(var(--stack-dim, 0.86));
+    pointer-events: none;
+  }
+  /* Waiting below the deck; rises to stack over the current top. */
+  &.is-upcoming {
+    transform: translateY(calc(100% + 56px));
+    pointer-events: none;
+  }
 
   &__top {
     display: flex; align-items: center; gap: 12px; flex-wrap: nowrap;
