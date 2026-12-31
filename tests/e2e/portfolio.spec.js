@@ -8,15 +8,31 @@ import { expect, test } from '@playwright/test';
 
 const SETTLE_MS = 900;
 
-async function dive(page) {
-  await page.mouse.wheel(0, 600);
-  await page.waitForTimeout(SETTLE_MS);
+async function navState(page) {
+  return page.evaluate(() => {
+    const layer = document.querySelector('.app')?.dataset.currentLayer;
+    const pair = document.querySelector('[data-testid="work-track"]')?.dataset.pair;
+    return `${layer}:${pair}`;
+  });
 }
 
-async function surface(page) {
-  await page.mouse.wheel(0, -600);
-  await page.waitForTimeout(SETTLE_MS);
+/**
+ * One navigation step. If scrollable layer content consumes the
+ * first gesture (scroll-chaining), gesture again after the quiet
+ * gap — exactly what a visitor does.
+ */
+async function gesture(page, deltaY) {
+  const before = await navState(page);
+  for (let attempt = 0; attempt < 4; attempt += 1) {
+    await page.mouse.wheel(0, deltaY);
+    await page.waitForTimeout(SETTLE_MS);
+    if ((await navState(page)) !== before) return;
+    await page.waitForTimeout(500); // momentum quiet gap
+  }
 }
+
+async function dive(page) { await gesture(page, 600); }
+async function surface(page) { await gesture(page, -600); }
 
 async function currentLayer(page) {
   return page.locator('.app').getAttribute('data-current-layer');
@@ -28,14 +44,16 @@ test.beforeEach(async ({ page }) => {
 });
 
 test('dives layer by layer to Contact', async ({ page }) => {
+  const mobile = page.viewportSize().width <= 820;
   await dive(page);
   expect(await currentLayer(page)).toBe('about');
   await dive(page);
   expect(await currentLayer(page)).toBe('work');
-  // Work layer: horizontal reveals first (see dedicated test),
-  // then Services → Process → Contact.
+  // Work layer: horizontal reveals first (desktop 2 pair moves,
+  // mobile 3 single moves), then Services → Process → Contact.
   await dive(page);
   await dive(page);
+  if (mobile) await dive(page);
   await dive(page);
   expect(await currentLayer(page)).toBe('services');
   await dive(page);
@@ -46,31 +64,99 @@ test('dives layer by layer to Contact', async ({ page }) => {
 });
 
 test('work layer reveals case studies horizontally before diving on', async ({ page }) => {
+  const mobile = page.viewportSize().width <= 820;
   await dive(page); // about
-  await dive(page); // work — Aura + Savoria
+  await dive(page); // work — Aura first
   await expect(page.locator('[data-project="aura"]')).toBeVisible();
-  await expect(page.locator('[data-project="savoria"]')).toBeVisible();
 
-  await dive(page); // Savoria + Shopora
-  expect(await currentLayer(page)).toBe('work');
-  await expect(page.locator('[data-project="shopora"]')).toBeVisible();
+  // Geometry: desktop 2 full blocks; mobile 1 full + ~1/4 peek.
+  const vw = page.viewportSize().width;
+  const aura = await page.locator('[data-project="aura"]').boundingBox();
+  const savoria = await page.locator('[data-project="savoria"]').boundingBox();
+  expect(aura.x).toBeGreaterThanOrEqual(0);
+  expect(aura.x + aura.width).toBeLessThanOrEqual(vw + 1); // first fully visible
+  if (mobile) {
+    const peek = vw - savoria.x;
+    expect(peek / savoria.width).toBeGreaterThan(0.15);
+    expect(peek / savoria.width).toBeLessThan(0.35); // ~1/4 peeking
+  } else {
+    expect(savoria.x + savoria.width).toBeLessThanOrEqual(vw + 1); // second full
+  }
 
-  await dive(page); // Shopora + Amora (last pair)
-  expect(await currentLayer(page)).toBe('work');
-  await expect(page.locator('[data-project="amora"]')).toBeVisible();
+  // Slide through every stop; Amora must be fully shown before Services.
+  const stops = mobile ? 3 : 2;
+  for (let i = 0; i < stops; i += 1) {
+    await dive(page);
+    expect(await currentLayer(page)).toBe('work');
+  }
+  const amora = await page.locator('[data-project="amora"]').boundingBox();
+  expect(amora.x + amora.width).toBeLessThanOrEqual(vw + 1);
 
   await dive(page); // now the main dive continues
   expect(await currentLayer(page)).toBe('services');
 
-  // Reverse: back to the last pair, then the first, then About.
-  await surface(page);
-  expect(await currentLayer(page)).toBe('work');
-  await expect(page.locator('[data-project="amora"]')).toBeVisible();
-  await surface(page);
-  await surface(page);
-  await expect(page.locator('[data-project="aura"]')).toBeVisible();
+  // Reverse: back through every stop, then About.
+  for (let i = 0; i < stops + 1; i += 1) {
+    await surface(page);
+    expect(await currentLayer(page)).toBe('work');
+  }
   await surface(page);
   expect(await currentLayer(page)).toBe('about');
+});
+
+test('scrollable layer content finishes before the layer changes', async ({ page }) => {
+  // Short viewport: About content overflows and must scroll first.
+  await page.setViewportSize({ width: 390, height: 844 });
+  await page.goto('/');
+  await dive(page); // about (hero fits, so this dives)
+  expect(await currentLayer(page)).toBe('about');
+  const region = page.locator('.layer-shell.is-active [data-scroll-chain]');
+  const overflow = await region.evaluate((el) => el.scrollHeight - el.clientHeight);
+  test.skip(overflow <= 2, 'About fits this viewport; nothing to chain');
+  await page.mouse.wheel(0, 600); // scrolls About content to its end
+  await page.waitForTimeout(500);
+  expect(await currentLayer(page)).toBe('about');
+  expect(await region.evaluate((el) => el.scrollTop)).toBeGreaterThan(0);
+  await page.waitForTimeout(600); // momentum quiet gap
+  await dive(page); // fresh gesture at boundary dives
+  expect(await currentLayer(page)).toBe('work');
+  // Reverse: surface lands on About bottom, content scrolls up first.
+  await surface(page);
+  expect(await currentLayer(page)).toBe('about');
+  await page.mouse.wheel(0, -600);
+  await page.waitForTimeout(500);
+  expect(await currentLayer(page)).toBe('about');
+  expect(await region.evaluate((el) => el.scrollTop)).toBe(0);
+  await page.waitForTimeout(600);
+  await surface(page);
+  expect(await currentLayer(page)).toBe('hero');
+});
+
+test('back to surface ascends through every layer in reverse', async ({ page }) => {
+  await page.keyboard.press('End'); // hero fits: jump to Contact
+  await page.waitForTimeout(SETTLE_MS);
+  expect(await currentLayer(page)).toBe('contact');
+  await page.getByRole('button', { name: /Back to the surface/ }).click();
+  const seen = [];
+  const deadline = Date.now() + 12_000;
+  while (Date.now() < deadline) {
+    const layer = await currentLayer(page);
+    if (layer !== 'contact' && seen[seen.length - 1] !== layer) seen.push(layer);
+    if (layer === 'hero') break;
+    await page.waitForTimeout(100);
+  }
+  // Every intermediate layer was current, in exact reverse order.
+  expect(seen).toEqual(['process', 'services', 'work', 'about', 'hero']);
+});
+
+test('ascent is interrupted by a scroll gesture', async ({ page }) => {
+  await page.keyboard.press('End');
+  await page.waitForTimeout(SETTLE_MS);
+  await page.getByRole('button', { name: /Back to the surface/ }).click();
+  await expect.poll(() => currentLayer(page)).toBe('process');
+  await page.mouse.wheel(0, 600); // interrupt
+  await page.waitForTimeout(1800);
+  expect(await currentLayer(page)).not.toBe('hero');
 });
 
 test('case-study box expands in place, scrolls internally, collapses back', async ({ page }) => {
@@ -130,7 +216,9 @@ test('expand grows from card slot, collapse shrinks back', async ({ page }) => {
   expect(midBox.width).toBeGreaterThan(cardBox.width * 0.8);
   await page.waitForTimeout(700);
   const fullBox = await expanded.boundingBox();
-  expect(fullBox.width).toBeGreaterThan(cardBox.width * 1.4);
+  // Mobile card is already ~80% wide (1 + 1/4 peek), desktop ~50%.
+  const ratio = page.viewportSize().width <= 820 ? 1.15 : 1.4;
+  expect(fullBox.width).toBeGreaterThan(cardBox.width * ratio);
   await page.getByRole('button', { name: /Collapse/ }).click();
   await page.waitForTimeout(250);
   await expect(expanded).toBeVisible(); // still shrinking, not instant-unmount

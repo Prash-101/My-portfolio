@@ -48,6 +48,10 @@ const sheetRef = ref(null);
 function onKeydown(event) {
   // Lightbox handles its own Escape while open; here Escape collapses.
   if (event.key === 'Escape' && !enlargedTile.value) emit('collapse');
+  // While the lightbox is open, scroll keys belong to it, not the sheet.
+  if (enlargedTile.value && ['ArrowDown','ArrowUp','PageDown','PageUp',' '].includes(event.key)) {
+    event.preventDefault();
+  }
 }
 
 onMounted(() => {
@@ -65,6 +69,7 @@ onBeforeUnmount(() => window.removeEventListener('keydown', onKeydown));
     :class="{ 'is-grown': grown && !closing, 'is-closing': closing }"
     :style="{ '--card-bg': project.palette.bg, '--card-accent': project.palette.accent, ...flipStyle }"
     :data-expanded="project.id"
+    data-scroll-chain
     tabindex="-1"
     :aria-label="`${project.name} case study`"
   >

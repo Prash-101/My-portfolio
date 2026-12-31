@@ -37,10 +37,19 @@ First e2e run only: `npx playwright install chromium` to fetch the browser.
 - **Particle motion blur.** A canvas particle field drifts at rest; each
   dive spikes its velocity so particles streak radially past the camera,
   then ease back. Pointer movement adds subtle parallax.
-- **Work layer goes horizontal first.** Two case-study blocks are visible
-  (Aura + Savoria). Scrolling slides the track to reveal Shopora, then
-  Amora. Only after the last pair does the next scroll dive to Services.
-  Scrolling up reverses the exact path.
+- **Work layer goes horizontal first.** Desktop shows two case-study
+  blocks (3 pair stops); mobile shows one full block plus a 1/4 peek
+  of the next (4 stops, so every case study is fully shown). Scrolling
+  slides the track; only after the last stop does the next scroll dive
+  to Services. Scrolling up reverses the exact path.
+- **Scrollable content finishes first.** If a layer's content overflows
+  the viewport, wheel/swipe/keyboard scrolls that content to its end
+  (or back to its top) before any gesture may change the layer
+  (`useScrollChain`, with a momentum guard so one gesture never does
+  both). The expanded case-study box and lightbox chain the same way.
+- **Back to the surface ascends.** The Contact button animates up
+  through every layer in reverse (Work horizontal included) at
+  600ms/step with particle bursts; any scroll/tap/key interrupts it.
 - **Case studies expand, they don't modal.** Clicking a block grows the
   box itself to fill the viewport; the full process (research → pain
   points → ideate → user flow → wireframes → masonry hi-fi → final

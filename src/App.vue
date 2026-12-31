@@ -5,7 +5,9 @@
  * Responsibilities:
  *  - render the particle field + one visible layer at a time
  *  - translate wheel / touch-swipe / keyboard into dive steps
- *    (one gesture = one step, debounced to the dive duration)
+ *    (one gesture = one step, debounced to the dive duration),
+ *    but only after scrollable content in the current layer has
+ *    been scrolled to its boundary (useScrollChain)
  *  - burst particles with motion blur on every successful step
  *  - expand/collapse case-study boxes with background scroll-lock
  *
@@ -37,8 +39,23 @@ import ScrollHint from '@/components/ScrollHint/ScrollHint.vue';
 import { layers } from '@/data/content.js';
 import { useLayerDive } from '@/composables/useLayerDive.js';
 import { useScrollLock } from '@/composables/useScrollLock.js';
+import {
+  canScrollInDirection,
+  createScrollChainGuard,
+  findScrollChainTarget,
+  isScrollable,
+  wheelDeltaPx,
+} from '@/composables/useScrollChain.js';
 
 const dive = useLayerDive();
+
+/** Mobile (<=820px, matches $bp-mobile): Work shows 1 + 1/4 peek. */
+const isMobile = ref(false);
+let mobileQuery = null;
+function syncViewport() {
+  isMobile.value = mobileQuery?.matches ?? false;
+  dive.setWorkStopCount(isMobile.value ? 4 : 3);
+}
 const scrollLock = useScrollLock();
 
 /** Incremented on every successful step to burst the particles. */
@@ -74,6 +91,44 @@ const hintText = computed(() =>
 let lastStepAt = 0;
 const STEP_COOLDOWN_MS = 780;
 
+/**
+ * Scroll-chaining: scrollable content in the current layer is
+ * finished first; only a fresh gesture at its boundary dives.
+ * The guard swallows trackpad momentum so one gesture never both
+ * finishes the content and changes the layer.
+ */
+const chainGuard = createScrollChainGuard();
+
+/** The active layer's scroll region (its inner), if present. */
+function activeScrollRegion() {
+  return document.querySelector('.layer-shell.is-active [data-scroll-chain]');
+}
+
+/**
+ * Try to give a gesture to scrollable content instead of the layer.
+ * Looks at the gesture target's ancestors first (nested regions),
+ * then the active layer's region (gestures over padding/particles).
+ * @returns {boolean} true when content consumed the gesture, or it
+ *   was momentum tail at a boundary that must not dive yet.
+ */
+function consumeByContent(direction, deltaPx, target) {
+  const region =
+    findScrollChainTarget(target, direction) ??
+    (() => {
+      const active = activeScrollRegion();
+      return canScrollInDirection(active, direction) ? active : null;
+    })();
+  if (region) {
+    region.scrollTop += deltaPx;
+    chainGuard.noteContentScroll(direction);
+    return true;
+  }
+  // At a boundary: swallow momentum tail, allow a fresh gesture.
+  const active = activeScrollRegion();
+  if (isScrollable(active) && chainGuard.shouldSwallowBoundary(direction)) return true;
+  return false;
+}
+
 function step(delta) {
   const now = Date.now();
   if (now - lastStepAt < STEP_COOLDOWN_MS) return;
@@ -86,36 +141,111 @@ function step(delta) {
   }
 }
 
+/** Step bypassing the gesture cooldown (programmatic ascent). */
+function stepForce(delta) {
+  const prevIndex = dive.layerIndex.value;
+  const moved = delta > 0 ? dive.next() : dive.prev();
+  if (moved) {
+    markLeaving(prevIndex, dive.layerIndex.value);
+    lastStepAt = Date.now();
+    particleBurst.value += 1;
+  }
+  return moved;
+}
+
+/**
+ * Back to the surface: animate up through EVERY layer in reverse
+ * (Contact → Process → Services → Work horizontal-reverse → About
+ * → Hero), one rush/surface transition + particle burst per step.
+ * Paced at 600ms/step; any wheel / swipe / key / tap interrupts it.
+ */
+const ascending = ref(false);
+let ascendTimer = null;
+const ASCEND_STEP_MS = 600;
+function stopAscent() {
+  ascending.value = false;
+  clearTimeout(ascendTimer);
+  ascendTimer = null;
+}
+function ascend() {
+  if (ascending.value || expandedProject.value) return;
+  ascending.value = true;
+  const tick = () => {
+    if (!ascending.value) return;
+    if (!stepForce(-1)) { stopAscent(); return; } // reached Hero
+    ascendTimer = setTimeout(tick, ASCEND_STEP_MS);
+  };
+  tick();
+}
+/** Interrupt ascent; returns true when the gesture was swallowed. */
+function interruptAscent() {
+  if (!ascending.value) return false;
+  stopAscent();
+  return true;
+}
+
 function onWheel(event) {
-  if (expandedProject.value) return; // expanded box scrolls itself
-  if (Math.abs(event.deltaY) < 8) return;
-  step(event.deltaY > 0 ? 1 : -1);
+  if (interruptAscent()) return;
+  if (expandedProject.value) return; // expanded box scrolls itself (contained)
+  const deltaPx = wheelDeltaPx(event, window.innerHeight);
+  if (Math.abs(deltaPx) < 8) return;
+  const direction = deltaPx > 0 ? 1 : -1;
+  // Content first; preventDefault stops native double-scrolling.
+  if (consumeByContent(direction, deltaPx, event.target)) {
+    event.preventDefault();
+    return;
+  }
+  step(direction);
 }
 
 let touchStartY = null;
+let touchRegion = null;
+let touchStartScrollTop = 0;
 function onTouchStart(event) {
+  if (interruptAscent()) { touchStartY = null; return; }
   touchStartY = event.touches[0]?.clientY ?? null;
+  touchRegion = activeScrollRegion();
+  touchStartScrollTop = touchRegion?.scrollTop ?? 0;
 }
 function onTouchEnd(event) {
   if (expandedProject.value || touchStartY === null) return;
   const endY = event.changedTouches[0]?.clientY ?? touchStartY;
-  const delta = touchStartY - endY;
+  const delta = touchStartY - endY; // swipe up = scroll down = dive
   touchStartY = null;
-  if (Math.abs(delta) > 48) step(delta > 0 ? 1 : -1);
+  if (Math.abs(delta) <= 48) return;
+  const direction = delta > 0 ? 1 : -1;
+  // Native pan already scrolled the content during this swipe:
+  // that swipe belonged to the content, never to the layer.
+  if (touchRegion && Math.abs(touchRegion.scrollTop - touchStartScrollTop) > 2) {
+    chainGuard.noteContentScroll(direction);
+    return;
+  }
+  // Swipe began outside the region but content can still move:
+  // scroll the content by the swipe distance instead of diving.
+  if (consumeByContent(direction, delta, event.target)) return;
+  step(direction);
 }
 
 function onKeydown(event) {
+  if (interruptAscent()) return;
   if (expandedProject.value) return; // Escape handled by the expanded box
-  if (['ArrowDown', 'PageDown', ' '].includes(event.key)) {
+  const region = activeScrollRegion();
+  const page = Math.max(200, (region?.clientHeight ?? window.innerHeight) * 0.85);
+  const keyDelta = {
+    ArrowDown: 140, PageDown: page, ' ': event.shiftKey ? -page : page,
+    ArrowUp: -140, PageUp: -page,
+  }[event.key];
+  if (keyDelta !== undefined) {
     event.preventDefault();
-    step(1);
-  } else if (['ArrowUp', 'PageUp'].includes(event.key)) {
-    event.preventDefault();
-    step(-1);
+    const direction = keyDelta > 0 ? 1 : -1;
+    if (!consumeByContent(direction, keyDelta, region)) step(direction);
   } else if (event.key === 'Home') {
-    const pi = dive.layerIndex.value; if (dive.goTo(0)) { markLeaving(pi, 0); particleBurst.value += 1; }
+    // Finish content first: jump to its top, then surface.
+    if (canScrollInDirection(region, -1)) region.scrollTop = 0;
+    else { const pi = dive.layerIndex.value; if (dive.goTo(0)) { markLeaving(pi, 0); particleBurst.value += 1; } }
   } else if (event.key === 'End') {
-    const pi = dive.layerIndex.value; if (dive.goTo(layers.length - 1)) { markLeaving(pi, layers.length - 1); particleBurst.value += 1; }
+    if (canScrollInDirection(region, 1)) region.scrollTop = region.scrollHeight;
+    else { const pi = dive.layerIndex.value; if (dive.goTo(layers.length - 1)) { markLeaving(pi, layers.length - 1); particleBurst.value += 1; } }
   }
 }
 
@@ -143,13 +273,20 @@ function collapseProject() {
 }
 
 onMounted(() => {
-  window.addEventListener('wheel', onWheel, { passive: true });
+  mobileQuery = window.matchMedia?.('(max-width: 820px)') ?? null;
+  syncViewport();
+  mobileQuery?.addEventListener?.('change', syncViewport);
+  window.addEventListener('wheel', onWheel, { passive: false });
+  window.addEventListener('pointerdown', interruptAscent);
   window.addEventListener('touchstart', onTouchStart, { passive: true });
   window.addEventListener('touchend', onTouchEnd, { passive: true });
   window.addEventListener('keydown', onKeydown);
 });
 
 onBeforeUnmount(() => {
+  stopAscent();
+  mobileQuery?.removeEventListener?.('change', syncViewport);
+  window.removeEventListener('pointerdown', interruptAscent);
   window.removeEventListener('wheel', onWheel);
   window.removeEventListener('touchstart', onTouchStart);
   window.removeEventListener('touchend', onTouchEnd);
@@ -173,10 +310,12 @@ onBeforeUnmount(() => {
       <WorkLayer
         v-if="layer.id === 'work'"
         :pair="dive.workPair.value"
+        :stops="dive.workStopCount.value"
+        :window="isMobile ? 1 : 2"
         @expand="expandProject"
         @step="step"
       />
-      <component :is="layerComponents[layer.id]" v-else @dive="step(1)" @surface="dive.goTo(0); particleBurst += 1" />
+      <component :is="layerComponents[layer.id]" v-else @dive="step(1)" @surface="ascend" />
     </LayerShell>
 
     <CaseStudyExpanded

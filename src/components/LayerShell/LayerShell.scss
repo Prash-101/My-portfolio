@@ -9,7 +9,7 @@
  &.is-leaving{visibility:visible;opacity:0;transition-delay:0s;z-index:calc($z-layer + 6);
   &.from-deep{transform:translateY(-30px) scale(3.1);filter:blur(16px)}
   &.from-surface{transform:translateY(46px) scale(.62);filter:blur(14px)}}
- &__inner{width:min(1060px,100%);max-height:100%;position:relative}
+ &__inner{width:min(1060px,100%);max-height:100%;position:relative;overflow-y:auto;overscroll-behavior:contain;touch-action:pan-y;@include no-scrollbar}
  &[data-layer='work'] .layer-shell__inner{width:min(1120px,100%)}
  @include below($bp-mobile){padding:24px 20px calc(52px + env(safe-area-inset-bottom))}
  @include reduced-motion{transition:none;transform:none;filter:none}}

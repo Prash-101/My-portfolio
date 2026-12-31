@@ -73,3 +73,33 @@ describe('useLayerDive', () => {
     expect(dive.direction.value).toBe(-1);
   });
 });
+
+describe('useLayerDive mobile work stops (1 full + 1/4 peek)', () => {
+  it('uses 4 stops so every case study is fully shown before Services', () => {
+    const dive = useLayerDive();
+    dive.setWorkStopCount(4);
+    dive.goTo(2); // work
+    expect(dive.next()).toBe(true); // stop 1
+    expect(dive.next()).toBe(true); // stop 2
+    expect(dive.next()).toBe(true); // stop 3 = Amora full
+    expect(dive.currentLayer.value.id).toBe('work');
+    expect(dive.next()).toBe(true); // only now Services
+    expect(dive.currentLayer.value.id).toBe('services');
+    // Reverse lands on last stop and replays all the way back.
+    expect(dive.prev()).toBe(true);
+    expect(dive.workPair.value).toBe(3);
+    dive.prev(); dive.prev(); dive.prev();
+    expect(dive.workPair.value).toBe(0);
+    expect(dive.prev()).toBe(true);
+    expect(dive.currentLayer.value.id).toBe('about');
+  });
+
+  it('clamps the stop when switching back to desktop pairs', () => {
+    const dive = useLayerDive();
+    dive.setWorkStopCount(4);
+    dive.goTo(2);
+    dive.next(); dive.next(); dive.next();
+    dive.setWorkStopCount(3);
+    expect(dive.workPair.value).toBe(2);
+  });
+});

@@ -13,9 +13,9 @@ describe('WorkLayer', () => {
   it('slides the track by one block per pair stop', async () => {
     const wrapper = mount(WorkLayer, { props: { pair: 0 } });
     const track = wrapper.get('[data-testid="work-track"]');
-    expect(track.attributes('style')).toContain('translateX(calc(0');
+    expect(track.attributes('style')).toContain('--pair: 0');
     await wrapper.setProps({ pair: 2 });
-    expect(track.attributes('style')).toContain('translateX(calc(-2');
+    expect(track.attributes('style')).toContain('--pair: 2');
   });
 
   it('emits step from the arrows and expand from a card', async () => {

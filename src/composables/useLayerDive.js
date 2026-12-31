@@ -25,6 +25,13 @@ export const WORK_LAYER_INDEX = layers.findIndex((layer) => layer.id === 'work')
 export const WORK_PAIR_COUNT = projects.length - 1; // 4 projects → 3 pairs
 
 export function useLayerDive() {
+  /**
+   * Horizontal stops on Work. Desktop shows 2 blocks → 3 pair stops.
+   * Mobile shows 1 full block + 1/4 peek of the next → 4 stops, so
+   * every case study gets fully shown before diving to Services.
+   * App sets this from the viewport breakpoint.
+   */
+  const workStopCount = ref(WORK_PAIR_COUNT);
   /** Current layer index (0 = surface). */
   const layerIndex = ref(0);
   /** Current horizontal pair on the Work layer (0 = first two blocks). */
@@ -37,7 +44,7 @@ export function useLayerDive() {
   const currentLayer = computed(() => layers[layerIndex.value]);
   const isWorkLayer = computed(() => layerIndex.value === WORK_LAYER_INDEX);
   const canGoNext = computed(
-    () => isWorkLayer.value && workPair.value < WORK_PAIR_COUNT - 1
+    () => isWorkLayer.value && workPair.value < workStopCount.value - 1
       ? true
       : layerIndex.value < layers.length - 1,
   );
@@ -52,7 +59,7 @@ export function useLayerDive() {
   function next() {
     if (isExpanded.value) return false;
     direction.value = 1;
-    if (isWorkLayer.value && workPair.value < WORK_PAIR_COUNT - 1) {
+    if (isWorkLayer.value && workPair.value < workStopCount.value - 1) {
       workPair.value += 1;
       return true;
     }
@@ -75,7 +82,7 @@ export function useLayerDive() {
       layerIndex.value -= 1;
       // Surfacing back into Work lands on the last pair, so the
       // horizontal journey replays in reverse.
-      if (isWorkLayer.value) workPair.value = WORK_PAIR_COUNT - 1;
+      if (isWorkLayer.value) workPair.value = workStopCount.value - 1;
       return true;
     }
     return false;
@@ -88,8 +95,14 @@ export function useLayerDive() {
     if (target === layerIndex.value) return false;
     direction.value = target > layerIndex.value ? 1 : -1;
     layerIndex.value = target;
-    if (isWorkLayer.value) workPair.value = direction.value === 1 ? 0 : WORK_PAIR_COUNT - 1;
+    if (isWorkLayer.value) workPair.value = direction.value === 1 ? 0 : workStopCount.value - 1;
     return true;
+  }
+
+  /** Set Work stops for the viewport (3 desktop pairs / 4 mobile singles). */
+  function setWorkStopCount(count) {
+    workStopCount.value = Math.max(1, count);
+    if (workPair.value > workStopCount.value - 1) workPair.value = workStopCount.value - 1;
   }
 
   /** Lock/unlock dive input while a case-study box is expanded. */
@@ -110,5 +123,7 @@ export function useLayerDive() {
     prev,
     goTo,
     setExpanded,
+    workStopCount,
+    setWorkStopCount,
   };
 }

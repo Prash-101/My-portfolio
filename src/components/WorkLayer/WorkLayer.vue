@@ -2,10 +2,11 @@
 /**
  * WorkLayer — Selected Work as a horizontal track of case-study blocks.
  *
- * Two blocks are visible at a time. Scrolling (handled in App via
- * useLayerDive) slides the track by one block: Aura+Savoria →
- * Savoria+Shopora → Shopora+Amora. Only after the last pair does the
- * next scroll dive to Services. Prev/next arrows mirror the same steps.
+ * Desktop: two blocks visible, 3 pair stops. Mobile: one full block
+ * plus a 1/4 peek of the next, 4 stops — every case study is fully
+ * shown. Scrolling (App via useLayerDive) slides the track by one
+ * block; only after the last stop does the next scroll dive to
+ * Services. Prev/next arrows mirror the same steps.
  */
 import { computed } from 'vue';
 import { projects } from '@/data/projects.js';
@@ -15,17 +16,23 @@ import BaseButton from '@/components/BaseButton/BaseButton.vue';
 import ProgressDots from '@/components/ProgressDots/ProgressDots.vue';
 
 const props = defineProps({
-  /** Current pair stop: 0, 1 or 2 (see useLayerDive.WORK_PAIR_COUNT). */
+  /** Current stop: 0..stops-1 (see useLayerDive work stops). */
   pair: { type: Number, default: 0 },
+  /** Total stops: 3 desktop pairs, 4 mobile singles. */
+  stops: { type: Number, default: 3 },
+  /** Lit progress dots: blocks (fully) visible at once. */
+  window: { type: Number, default: 2 },
 });
 const emit = defineEmits(['expand', 'step']);
 
-/** Track offset: each stop slides exactly one block (50% + half gap). */
-const trackStyle = computed(() => ({
-  transform: `translateX(calc(${-props.pair} * (50% + 9px)))`,
-}));
+/**
+ * Track offset: each stop slides exactly one block + gap. The step
+ * length is a CSS variable (--work-step) so the mobile 1 + 1/4-peek
+ * geometry and desktop 2-up geometry share this one transform.
+ */
+const trackStyle = computed(() => ({ '--pair': props.pair }));
 
-const pairCount = projects.length - 1;
+const pairCount = computed(() => props.stops);
 </script>
 
 <template>
@@ -43,7 +50,7 @@ const pairCount = projects.length - 1;
     </div>
 
     <div class="work-layer__viewport">
-      <div class="work-layer__track" :style="trackStyle" data-testid="work-track">
+      <div class="work-layer__track" :style="trackStyle" data-testid="work-track" :data-pair="pair">
         <CaseStudyCard
           v-for="project in projects"
           :key="project.id"
@@ -53,7 +60,7 @@ const pairCount = projects.length - 1;
       </div>
     </div>
 
-    <div class="work-layer__progress"><div class="work-layer__bar"><span :style="{transform:`scaleX(${pair/(pairCount-1)})`}"></span></div><ProgressDots :total="projects.length" :current="pair" :window="2" /></div>
+    <div class="work-layer__progress"><div class="work-layer__bar"><span :style="{transform:`scaleX(${pair/(pairCount-1)})`}"></span></div><ProgressDots :total="projects.length" :current="pair" :window="window" /></div>
   </div>
 </template>
 

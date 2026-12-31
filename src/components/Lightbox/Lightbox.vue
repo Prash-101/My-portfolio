@@ -31,6 +31,7 @@ onBeforeUnmount(() => window.removeEventListener('keydown', onKeydown));
   <div
     v-if="open"
     class="lightbox"
+    data-scroll-chain
     role="dialog"
     :aria-label="label"
     @click="emit('close')"

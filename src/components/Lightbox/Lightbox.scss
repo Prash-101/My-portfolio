@@ -9,4 +9,6 @@
   padding: $space-6;
   background: rgba(5, 5, 7, 0.88);
   cursor: zoom-out;
+  overflow-y: auto;
+  overscroll-behavior: contain;
 }
