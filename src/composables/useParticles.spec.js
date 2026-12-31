@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { createParticles, decayVelocity, IDLE_RUSH, particleMotion, projectParticle, stepParticles } from './useParticles.js';
+import { burstVelocity, clampFrameScale, createParticles, decayVelocity, IDLE_RUSH, MAX_TRAIL_PX, MAX_VELOCITY, particleMotion, projectParticle, resetParticleTrails, stepParticles, trailCapPx } from './useParticles.js';
 
 describe('createParticles', () => {
   it('creates artifact-shaped particles', () => {
@@ -29,15 +29,15 @@ describe('idle floating (user-reported bug)', () => {
 
 describe('scroll motion blur', () => {
   it('stretch and rush grow with scroll velocity', () => {
-    expect(particleMotion(0.05).stretch).toBeGreaterThan(particleMotion(0).stretch * 3);
-    expect(particleMotion(0.05).rush).toBeGreaterThanOrEqual(IDLE_RUSH * 2);
-    expect(particleMotion(1).stretch).toBeCloseTo(4.2); // capped: elegant blur, no shards
+    expect(particleMotion(0.05).stretch).toBeGreaterThan(particleMotion(0).stretch * 2.5);
+    expect(particleMotion(0.05).rush).toBeGreaterThanOrEqual(IDLE_RUSH * 1.5);
+    expect(particleMotion(1).stretch).toBeCloseTo(2.6); // capped: elegant blur, no shards
   });
   it('trail tail stretches back along path when scrolling', () => {
-    const pt = { x: 0.4, y: 0, z: 0.5, s: 1, gold: true, px: 760, py: 400, init: true };
+    const pt = { x: 0.4, y: 0, z: 0.5, s: 1, gold: true, px: 722, py: 400, init: true };
     const idle = projectParticle(pt, 1000, 800, 0);
     const fast = projectParticle(pt, 1000, 800, 0.05);
-    expect(Math.abs(fast.x - fast.x2)).toBeGreaterThan(Math.abs(idle.x - idle.x2) * 3);
+    expect(Math.abs(fast.x - fast.x2)).toBeGreaterThan(Math.abs(idle.x - idle.x2) * 2);
   });
   it('surfacing reverses direction', () => {
     expect(particleMotion(-0.05).dir).toBe(-1);
@@ -48,8 +48,10 @@ describe('scroll motion blur', () => {
   it('trail length is capped in px even on reversal', () => {
     const pt = { x: 0.9, y: 0.9, z: 0.1, s: 2, gold: true, px: -2000, py: -2000, init: true };
     const p = projectParticle(pt, 390, 844, -0.05);
-    expect(Math.hypot(p.x - p.x2, p.y - p.y2)).toBeLessThanOrEqual(390 * 0.16 + 0.01);
-    expect(p.alpha).toBeLessThanOrEqual(0.62);
+    expect(Math.hypot(p.x - p.x2, p.y - p.y2)).toBeLessThanOrEqual(MAX_TRAIL_PX);
+    expect(p.trailLength).toBeLessThanOrEqual(trailCapPx(390, 844));
+    expect(p.alpha).toBeLessThanOrEqual(0.55);
+    expect(p.r).toBeLessThanOrEqual(2.4);
   });
   it('gold and cream colours, alpha by depth', () => {
     const gold = projectParticle({ x: 0, y: 0, z: 0.2, s: 1, gold: true, px: 0, py: 0, init: false }, 1000, 800, 0);
@@ -60,5 +62,45 @@ describe('scroll motion blur', () => {
 });
 
 describe('decayVelocity', () => {
-  it('eases to idle', () => { expect(decayVelocity(1)).toBeCloseTo(0.93); expect(decayVelocity(0.0001)).toBe(0); });
+  it('eases to idle', () => { expect(decayVelocity(0.03)).toBeCloseTo(0.027); expect(decayVelocity(1)).toBeLessThanOrEqual(MAX_VELOCITY); expect(decayVelocity(0.0001)).toBe(0); });
+});
+
+describe('elongation hardening (minimize/restore bug)', () => {
+  it('absolute trail cap is <=54px on any viewport', () => {
+    for (const [w, h] of [[320, 640], [390, 844], [768, 1024], [1440, 900], [2560, 1440]]) {
+      expect(trailCapPx(w, h)).toBeLessThanOrEqual(54);
+      const pt = { x: 1, y: 1, z: 0.03, s: 2.1, gold: true, px: -5000, py: 5000, init: true };
+      expect(projectParticle(pt, w, h, -1).trailLength).toBeLessThanOrEqual(54);
+    }
+  });
+  it('frame time is clamped; long hidden gaps move nothing', () => {
+    expect(clampFrameScale(16.667)).toBeCloseTo(1);
+    expect(clampFrameScale(33)).toBeCloseTo(1.25); // capped, not 2x
+    expect(clampFrameScale(5000)).toBe(0); // minimized: re-seed only
+    expect(clampFrameScale(Number.NaN)).toBe(1);
+    const ps = createParticles(5, () => 0.5);
+    const before = ps.map((p) => p.z);
+    stepParticles(ps, MAX_VELOCITY, () => 0.5, clampFrameScale(60_000));
+    ps.forEach((p, i) => expect(p.z).toBe(before[i]));
+  });
+  it('resetParticleTrails drops every stale previous position', () => {
+    const ps = createParticles(10, () => 0.5);
+    ps.forEach((p) => { p.init = true; p.px = 9999; p.py = -9999; });
+    resetParticleTrails(ps);
+    for (const p of ps) {
+      expect(p.init).toBe(false);
+      expect(projectParticle(p, 390, 844, MAX_VELOCITY).trailLength).toBe(0);
+    }
+  });
+  it('burst velocity is capped and reversal never spikes', () => {
+    let v = 0;
+    for (let i = 0; i < 20; i += 1) v = burstVelocity(v, 1); // ascent spam
+    expect(v).toBeLessThanOrEqual(MAX_VELOCITY);
+    const reversed = burstVelocity(v, -1);
+    expect(reversed).toBeLessThan(0);
+    expect(Math.abs(reversed)).toBeLessThan(MAX_VELOCITY * 0.3);
+    for (let i = 0; i < 20; i += 1) v = burstVelocity(v, -1);
+    expect(v).toBeGreaterThanOrEqual(-MAX_VELOCITY);
+    expect(burstVelocity(Number.NaN, 1)).toBeGreaterThan(0);
+  });
 });

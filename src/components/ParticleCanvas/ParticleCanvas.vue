@@ -2,14 +2,24 @@
 /**
  * ParticleCanvas — actively floating field ABOVE the layers
  * (artifact z-index 30, below vignette), pointer-events none.
- * Idle: base drift rush toward camera, visible gold/cream dots
- * with short trails. Scroll/dive burst: velocity spike stretches
+ *
+ * Idle: base drift toward camera, visible gold/cream dots with
+ * short trails. Scroll/dive burst: capped velocity stretches
  * trails into motion-blur streaks (halo + core), then decays.
- * Pointer smoothly shifts the field centre. Pauses when tab hidden.
- * Reduced motion: static field, no loop.
+ *
+ * Elongation hardening: trails are dropped and velocity reset on
+ * every viewport/visibility transition (resize, orientation,
+ * visualViewport URL-bar show/hide, minimize/restore, blur/focus,
+ * pageshow). Frame time is clamped, so hidden time is never
+ * replayed as movement. Absolute trail cap lives in useParticles.
+ * The canvas exposes data-trail-cap-px / data-max-trail-px so e2e
+ * can assert no segment ever exceeds the cap.
  */
 import { onBeforeUnmount, onMounted, ref, watch } from 'vue';
-import { createParticles, decayVelocity, projectParticle, stepParticles } from '@/composables/useParticles.js';
+import {
+  burstVelocity, clampFrameScale, createParticles, decayVelocity,
+  projectParticle, resetParticleTrails, stepParticles, trailCapPx,
+} from '@/composables/useParticles.js';
 
 const props = defineProps({
   burst: { type: Number, default: 0 },
@@ -17,37 +27,69 @@ const props = defineProps({
 });
 const canvasRef = ref(null);
 let ctx = null, particles = [], velocity = 0, rafId = null, running = true;
-let W = 0, H = 0, pointerX = 0, pointerY = 0, tPointerX = 0, tPointerY = 0;
+let W = 0, H = 0, dpr = 1, pointerX = 0, pointerY = 0, tPointerX = 0, tPointerY = 0;
+let lastTimestamp = null, maxTrailObserved = 0;
 const reducedMotion = typeof window !== 'undefined' &&
   window.matchMedia?.('(prefers-reduced-motion: reduce)').matches;
 
+/** Forget trails + velocity: the only safe state across transitions. */
+function resetField() {
+  velocity = 0;
+  lastTimestamp = null;
+  maxTrailObserved = 0;
+  pointerX = 0; pointerY = 0; tPointerX = 0; tPointerY = 0;
+  resetParticleTrails(particles);
+  if (ctx) ctx.clearRect(0, 0, W, H);
+  publishTrailStats();
+}
+
+function publishTrailStats() {
+  const canvas = canvasRef.value;
+  if (!canvas) return;
+  canvas.dataset.trailCapPx = String(Math.round(trailCapPx(W || 390, H || 844)));
+  canvas.dataset.maxTrailPx = String(Math.round(maxTrailObserved));
+}
+
 function resize() {
   const canvas = canvasRef.value; if (!canvas || !ctx) return;
-  const dpr = Math.min(1.6, window.devicePixelRatio || 1);
-  W = window.innerWidth; H = window.innerHeight;
-  canvas.width = W * dpr; canvas.height = H * dpr;
+  const nextW = Math.round(window.innerWidth);
+  const nextH = Math.round(window.innerHeight);
+  const nextDpr = Math.min(1.6, window.devicePixelRatio || 1);
+  if (nextW === W && nextH === H && nextDpr === dpr && particles.length) return;
+  const countChanged = (nextW < 640 ? 95 : 170) !== particles.length;
+  W = nextW; H = nextH; dpr = nextDpr;
+  canvas.width = Math.round(W * dpr); canvas.height = Math.round(H * dpr);
   canvas.style.width = `${W}px`; canvas.style.height = `${H}px`;
   ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
-  particles = createParticles(W < 640 ? 95 : 170);
+  // Keep the same particles across URL-bar resizes (positions are
+  // normalized -1..1, so they renormalize to the new viewport for
+  // free); only re-seed when crossing the mobile/desktop count.
+  if (countChanged || !particles.length) particles = createParticles(W < 640 ? 95 : 170);
+  resetField();
 }
-function draw() {
-  if (!ctx) return;
+
+function draw(dtScale = 1) {
+  if (!ctx || !W || !H) return;
   ctx.clearRect(0, 0, W, H);
   pointerX += (tPointerX - pointerX) * 0.04;
   pointerY += (tPointerY - pointerY) * 0.04;
-  stepParticles(particles, velocity);
+  stepParticles(particles, velocity, Math.random, dtScale);
   for (const pt of particles) {
     const p = projectParticle(pt, W, H, velocity, pointerX, pointerY);
     if (!p.onScreen) { pt.init = false; continue; }
-    if (pt.init) {
+    if (pt.init && p.trailLength > 0.5) {
+      if (p.trailLength > maxTrailObserved) {
+        maxTrailObserved = p.trailLength;
+        publishTrailStats();
+      }
       ctx.lineCap = 'round';
       if (p.stretch > 1.4) { // soft wide halo, only while streaking
-        ctx.strokeStyle = `rgba(${p.color},${p.alpha * 0.08})`;
-        ctx.lineWidth = p.r * 1.8;
+        ctx.strokeStyle = `rgba(${p.color},${p.alpha * 0.07})`;
+        ctx.lineWidth = Math.min(4.2, p.r * 1.5);
         ctx.beginPath(); ctx.moveTo(p.x2, p.y2); ctx.lineTo(p.x, p.y); ctx.stroke();
       }
-      ctx.strokeStyle = `rgba(${p.color},${p.alpha * 0.5})`;
-      ctx.lineWidth = p.r;
+      ctx.strokeStyle = `rgba(${p.color},${p.alpha * 0.45})`;
+      ctx.lineWidth = Math.min(2.4, p.r);
       ctx.beginPath(); ctx.moveTo(p.x2, p.y2); ctx.lineTo(p.x, p.y); ctx.stroke();
     }
     ctx.fillStyle = `rgba(${p.color},${p.alpha})`;
@@ -56,35 +98,66 @@ function draw() {
   }
   velocity = decayVelocity(velocity);
 }
-function frame() { rafId = requestAnimationFrame(frame); if (running) draw(); }
-function onPointerMove(e) { tPointerX = (e.clientX / W - 0.5) * 2; tPointerY = (e.clientY / H - 0.5) * 2; }
-function onVisibility() { running = !document.hidden; }
+
+function frame(timestamp) {
+  rafId = requestAnimationFrame(frame);
+  if (!running) { lastTimestamp = null; return; }
+  const dt = lastTimestamp === null ? 16.667 : timestamp - lastTimestamp;
+  lastTimestamp = timestamp;
+  const scale = clampFrameScale(dt);
+  if (scale === 0) {
+    // Long gap (minimize/restore/jank): re-seed, never replay it.
+    velocity = 0;
+    resetParticleTrails(particles);
+  }
+  draw(scale);
+}
+
+function onPointerMove(e) {
+  if (!W || !H) return;
+  tPointerX = (e.clientX / W - 0.5) * 2;
+  tPointerY = (e.clientY / H - 0.5) * 2;
+}
+function onVisibility() {
+  running = !document.hidden;
+  resetField(); // both directions: no stale trail survives either
+}
+function onBlur() { resetField(); }
+function onFocus() { resetField(); }
+function onPageShow() { running = !document.hidden; resetField(); }
+function onOrientation() { requestAnimationFrame(resize); }
 
 watch(() => props.burst, () => {
-  if (reducedMotion) return;
-  // Smooth reversal: never flip velocity instantly (that drew shard
-  // clusters during ascent); blend toward a capped target instead.
-  const target = 0.042 * props.direction;
-  if (Math.sign(velocity) !== Math.sign(target)) {
-    for (const pt of particles) pt.init = false; // drop stale trails
-    velocity = target * 0.35;
-  } else {
-    velocity = Math.max(-0.045, Math.min(0.045, velocity + target * 0.55));
+  if (reducedMotion || document.hidden) return;
+  const next = burstVelocity(velocity, props.direction);
+  if (velocity !== 0 && Math.sign(next) !== Math.sign(velocity)) {
+    resetParticleTrails(particles); // reversal: drop stale trails
   }
+  velocity = next;
 });
 
 onMounted(() => {
   try { ctx = canvasRef.value?.getContext('2d') ?? null; } catch { ctx = null; }
   resize();
   window.addEventListener('resize', resize);
+  window.addEventListener('orientationchange', onOrientation);
   window.addEventListener('pointermove', onPointerMove, { passive: true });
+  window.addEventListener('blur', onBlur);
+  window.addEventListener('focus', onFocus);
+  window.addEventListener('pageshow', onPageShow);
+  window.visualViewport?.addEventListener('resize', resize);
   document.addEventListener('visibilitychange', onVisibility);
-  if (reducedMotion) draw(); else frame();
+  if (reducedMotion) draw(0); else frame(performance.now());
 });
 onBeforeUnmount(() => {
   if (rafId) cancelAnimationFrame(rafId);
   window.removeEventListener('resize', resize);
+  window.removeEventListener('orientationchange', onOrientation);
   window.removeEventListener('pointermove', onPointerMove);
+  window.removeEventListener('blur', onBlur);
+  window.removeEventListener('focus', onFocus);
+  window.removeEventListener('pageshow', onPageShow);
+  window.visualViewport?.removeEventListener('resize', resize);
   document.removeEventListener('visibilitychange', onVisibility);
 });
 </script>

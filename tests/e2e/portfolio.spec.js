@@ -257,3 +257,66 @@ test('expanded box: compact collapse, photo continuity, details stagger in', asy
   expect(collapse.width).toBeLessThan(170);
   await expect(expanded.getByText('01 · Research')).toBeVisible();
 });
+
+test('particles never elongate across resize, minimize/restore, or ascent', async ({ page }) => {
+  const canvas = page.locator('[data-testid="particle-canvas"]');
+  const trailStats = () => canvas.evaluate((el) => ({
+    cap: Number(el.dataset.trailCapPx),
+    max: Number(el.dataset.maxTrailPx),
+  }));
+  const expectCapped = async () => {
+    const { cap, max } = await trailStats();
+    expect(cap).toBeGreaterThan(0);
+    expect(cap).toBeLessThanOrEqual(54);
+    expect(max).toBeLessThanOrEqual(cap);
+  };
+
+  // Burst, then simulate minimize -> restore (visibility toggle).
+  await page.mouse.wheel(0, 600);
+  await page.waitForTimeout(200);
+  await expectCapped();
+  await page.evaluate(() => {
+    Object.defineProperty(document, 'hidden', { configurable: true, get: () => true });
+    document.dispatchEvent(new Event('visibilitychange'));
+  });
+  await page.waitForTimeout(300);
+  await page.evaluate(() => {
+    Object.defineProperty(document, 'hidden', { configurable: true, get: () => false });
+    document.dispatchEvent(new Event('visibilitychange'));
+    window.dispatchEvent(new Event('focus'));
+    window.dispatchEvent(new Event('pageshow'));
+  });
+  await page.waitForTimeout(400);
+  await expectCapped();
+
+  // Mobile URL-bar style resizes + orientation flip, mid-burst.
+  const { width, height } = page.viewportSize();
+  await page.mouse.wheel(0, 600);
+  await page.setViewportSize({ width, height: height - 120 });
+  await page.waitForTimeout(250);
+  await page.setViewportSize({ width: height, height: width });
+  await page.waitForTimeout(250);
+  await page.setViewportSize({ width, height });
+  await page.waitForTimeout(400);
+  await expectCapped();
+
+  // Full back-to-surface ascent: sample the cap the whole way up.
+  await page.goto('/');
+  await page.keyboard.press('End');
+  await page.waitForTimeout(SETTLE_MS);
+  await page.getByRole('button', { name: /Back to the surface/ }).click();
+  const deadline = Date.now() + 12_000;
+  while (Date.now() < deadline) {
+    await expectCapped();
+    if ((await currentLayer(page)) === 'hero') break;
+    await page.waitForTimeout(90);
+  }
+  expect(await currentLayer(page)).toBe('hero');
+  await page.waitForTimeout(500);
+  await expectCapped();
+  // Idle float still alive after all transitions.
+  const shot1 = await canvas.screenshot();
+  await page.waitForTimeout(600);
+  const shot2 = await canvas.screenshot();
+  expect(shot1.equals(shot2)).toBe(false);
+});

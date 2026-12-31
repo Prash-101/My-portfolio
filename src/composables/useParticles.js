@@ -1,14 +1,23 @@
 /**
- * Particle maths — ported 1:1 from the approved artifact.
+ * Particle maths for the floating depth field.
  *
- * Particles live in a perspective field (x, y in -1..1, z depth).
- * They are ALWAYS floating: even at rest z decreases by the base
- * drift, so they slowly rush toward the camera and recycle. When
- * the user scrolls/dives, velocity spikes, the rush multiplies and
- * each particle's trail stretches back along its path — the
- * motion-blur streak. Gold + cream mix, pointer shifts the centre.
+ * Particles are always floating: even at rest they drift toward the
+ * camera and recycle. Scrolling adds a capped velocity, stretching
+ * each short trail into an elegant motion-blur streak.
+ *
+ * Elongation safety (mobile minimize/restore bug): every quantity
+ * that can create a long shard is hard-capped here, in one place —
+ * velocity, stretch, absolute trail length in px, radius and alpha.
+ * Frame time is clamped too, so a long hidden/minimized gap can
+ * never be replayed as one huge movement on restore.
  */
 export const IDLE_RUSH = 0.0016;
+/** Absolute ceiling for any single trail segment, in CSS px. */
+export const MAX_TRAIL_PX = 54;
+/** Velocity ceiling: bursts can never exceed this, however spammed. */
+export const MAX_VELOCITY = 0.032;
+
+const clamp = (value, min, max) => Math.min(max, Math.max(min, value));
 
 export function createParticles(count, random = Math.random) {
   return Array.from({ length: count }, () => ({
@@ -21,29 +30,72 @@ export function createParticles(count, random = Math.random) {
   }));
 }
 
-/** Rush + trail stretch for a frame velocity (artifact formulas). */
+/**
+ * Drop every stored previous position. Call after resize,
+ * orientation change, URL-bar show/hide and visibility restore:
+ * old coordinates belong to a different viewport, and drawing a
+ * trail from them is exactly what produced the long gold shards.
+ */
+export function resetParticleTrails(particles) {
+  for (const pt of particles) { pt.init = false; pt.px = 0; pt.py = 0; }
+  return particles;
+}
+
+/**
+ * Convert a rAF timestamp gap into a movement scale.
+ * Normal frames scale ~1. A gap over 80ms (minimized, tab switch,
+ * long jank) returns 0: that frame only re-seeds positions, it
+ * never replays the hidden time as movement.
+ */
+export function clampFrameScale(dtMs) {
+  if (!Number.isFinite(dtMs) || dtMs <= 0) return 1;
+  if (dtMs > 80) return 0;
+  return clamp(dtMs / 16.667, 0, 1.25);
+}
+
+/** Rush + trail stretch for a frame velocity, all capped. */
 export function particleMotion(velocity) {
+  const v = clamp(Number.isFinite(velocity) ? velocity : 0, -MAX_VELOCITY, MAX_VELOCITY);
   return {
-    rush: IDLE_RUSH + Math.abs(velocity) * 0.032,
-    // Capped well below the old 8x: elegant blur, never gold shards.
-    stretch: 1 + Math.min(3.2, Math.abs(velocity) * 64),
-    dir: velocity < -0.002 ? -1 : 1,
+    rush: IDLE_RUSH + Math.abs(v) * 0.03,
+    // Max 2.6x: a soft blur streak, never a shard.
+    stretch: 1 + Math.min(1.6, Math.abs(v) * 50),
+    dir: v < -0.002 ? -1 : 1,
   };
 }
 
 /**
- * Advance one frame. Idle (velocity 0) still moves every particle
- * toward the camera — floating is never switched off. Recycles
- * particles that pass the camera or retreat too far.
+ * Next velocity after a dive/surface burst. Reversal blends from a
+ * small value instead of flipping sign at full strength, and the
+ * result is always inside ±MAX_VELOCITY however often it fires
+ * (e.g. every step of the back-to-surface ascent).
  */
-export function stepParticles(particles, velocity, random = Math.random) {
+export function burstVelocity(current, direction) {
+  const target = MAX_VELOCITY * (direction < 0 ? -1 : 1);
+  const now = clamp(Number.isFinite(current) ? current : 0, -MAX_VELOCITY, MAX_VELOCITY);
+  if (now !== 0 && Math.sign(now) !== Math.sign(target)) return target * 0.25;
+  return clamp(now + target * 0.45, -MAX_VELOCITY, MAX_VELOCITY);
+}
+
+/**
+ * Advance one frame. `dtScale` comes from clampFrameScale, so a
+ * restore-after-minimize frame (scale 0) moves nothing. Idle
+ * (velocity 0) still drifts — floating is never switched off.
+ */
+export function stepParticles(particles, velocity, random = Math.random, dtScale = 1) {
   const { rush, stretch, dir } = particleMotion(velocity);
+  const scale = clamp(Number.isFinite(dtScale) ? dtScale : 1, 0, 1.25);
   for (const pt of particles) {
-    pt.z -= rush * dir * (0.4 + pt.s * 0.5);
+    pt.z -= rush * dir * (0.4 + pt.s * 0.5) * scale;
     if (pt.z <= 0.02) { pt.z = 0.72 + random() * 0.28; pt.x = random() * 2 - 1; pt.y = random() * 2 - 1; pt.init = false; }
     if (pt.z > 1) { pt.z = 0.05 + random() * 0.2; pt.x = random() * 2 - 1; pt.y = random() * 2 - 1; pt.init = false; }
   }
   return { rush, stretch, dir };
+}
+
+/** Absolute trail cap for a viewport: <=54px, smaller on tiny screens. */
+export function trailCapPx(width, height) {
+  return Math.min(MAX_TRAIL_PX, Math.max(24, Math.min(width, height) * 0.13));
 }
 
 /** Project to screen space: head dot, trail tail, radius, alpha. */
@@ -51,23 +103,21 @@ export function projectParticle(pt, width, height, velocity, pointerX = 0, point
   const { stretch } = particleMotion(velocity);
   const cx = width / 2 + pointerX * 26;
   const cy = height / 2 + pointerY * 20;
-  const k = 0.55 / pt.z;
+  const k = 0.55 / Math.max(pt.z, 0.03);
   const x = cx + pt.x * k * width * 0.52;
   const y = cy + pt.y * k * height * 0.52;
-  // Cap trail length in px: on direction reversal the previous
-  // position can be far away, which used to draw clustered shards.
   let dx = pt.init ? (x - pt.px) * stretch : 0;
   let dy = pt.init ? (y - pt.py) * stretch : 0;
-  const maxTrail = Math.min(width, height) * 0.16;
+  if (!Number.isFinite(dx) || !Number.isFinite(dy)) { dx = 0; dy = 0; }
+  const maxTrail = trailCapPx(width, height);
   const len = Math.hypot(dx, dy);
-  if (len > maxTrail) { dx *= maxTrail / len; dy *= maxTrail / len; }
-  const tx = x - dx;
-  const ty = y - dy;
+  if (len > maxTrail) { const k2 = (maxTrail / len) * 0.999999; dx *= k2; dy *= k2; }
   return {
-    x, y, x2: tx, y2: ty,
-    r: pt.s * (1.15 - pt.z) * 1.45 + 0.25,
-    // Fade near camera so close particles never become harsh shards.
-    alpha: Math.min(0.62, Math.max(0.05, (1 - pt.z) * 0.7)) * Math.min(1, pt.z / 0.14),
+    x, y, x2: x - dx, y2: y - dy,
+    trailLength: Math.hypot(dx, dy),
+    // Radius capped so near-camera particles stay dots, not wedges.
+    r: Math.min(2.4, pt.s * (1.15 - pt.z) * 1.45 + 0.25),
+    alpha: Math.min(0.55, Math.max(0.05, (1 - pt.z) * 0.7)) * Math.min(1, pt.z / 0.14),
     stretch,
     color: pt.gold ? '216,185,120' : '243,234,217',
     onScreen: x >= -60 && x <= width + 60 && y >= -60 && y <= height + 60,
@@ -75,7 +125,8 @@ export function projectParticle(pt, width, height, velocity, pointerX = 0, point
 }
 
 /** Ease dive velocity back toward idle after a burst. */
-export function decayVelocity(velocity, factor = 0.93) {
-  const next = velocity * factor;
+export function decayVelocity(velocity, factor = 0.9) {
+  const v = clamp(Number.isFinite(velocity) ? velocity : 0, -MAX_VELOCITY, MAX_VELOCITY);
+  const next = v * factor;
   return Math.abs(next) < 0.0004 ? 0 : next;
 }
