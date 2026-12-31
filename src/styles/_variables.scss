@@ -1,0 +1,54 @@
+/**
+ * Global design tokens.
+ * Component SCSS files import them explicitly:
+ *   @use '../../styles/variables' as *;
+ *   @use '../../styles/mixins' as *;
+ */
+
+// Palette — dark minimal elegant (near-black charcoal, warm off-white,
+// one restrained champagne accent). Approved portfolio direction.
+$color-bg: #0b0b0d;
+$color-panel: #141417;
+$color-panel-soft: #1b1b1f;
+$color-text: #f2ede3;
+$color-muted: #a8a29a;
+$color-accent: #c9a96a;
+$color-accent-soft: rgba(201, 169, 106, 0.16);
+$color-line: rgba(242, 237, 227, 0.12);
+
+// Typography
+$font-display: 'Clash Display', 'Archivo', system-ui, sans-serif;
+$font-body: 'Satoshi', 'Inter', system-ui, sans-serif;
+$font-mono: 'JetBrains Mono', ui-monospace, monospace;
+
+// Spacing scale (4px base)
+$space-1: 0.25rem;
+$space-2: 0.5rem;
+$space-3: 0.75rem;
+$space-4: 1rem;
+$space-5: 1.5rem;
+$space-6: 2rem;
+$space-7: 3rem;
+$space-8: 4.5rem;
+
+// Radii
+$radius-sm: 0.5rem;
+$radius-md: 1rem;
+$radius-lg: 1.5rem;
+$radius-pill: 999px;
+
+// Motion — the dive. One duration/easing pair keeps every layer,
+// particle burst and box expansion feeling like one system.
+$dive-duration: 760ms;
+$dive-easing: cubic-bezier(0.22, 0.9, 0.24, 1);
+$expand-duration: 520ms;
+
+// Breakpoints
+$bp-mobile: 640px;
+$bp-tablet: 960px;
+
+// Z-index scale
+$z-particles: 1;
+$z-layer: 2;
+$z-hint: 5;
+$z-expanded: 50;

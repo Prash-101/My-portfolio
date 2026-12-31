@@ -1,0 +1,22 @@
+@use '../../styles/variables' as *;
+
+.pain-point-list {
+  display: grid;
+  gap: $space-3;
+
+  li {
+    padding-left: $space-4;
+    border-left: 2px solid var(--card-accent, #{$color-accent});
+    color: $color-muted;
+    line-height: 1.6;
+  }
+
+  &__severity {
+    margin-left: $space-2;
+    font-family: $font-mono;
+    font-size: 0.7rem;
+    letter-spacing: 0.12em;
+    text-transform: uppercase;
+    color: var(--card-accent, #{$color-accent});
+  }
+}

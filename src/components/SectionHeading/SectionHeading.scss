@@ -1,0 +1,11 @@
+@use '../../styles/variables' as *;
+
+.section-heading {
+  display: grid;
+  gap: $space-3;
+
+  &--center {
+    justify-items: center;
+    text-align: center;
+  }
+}

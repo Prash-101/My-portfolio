@@ -1,0 +1,41 @@
+@use '../../styles/variables' as *;
+@use '../../styles/mixins' as *;
+
+.work-layer {
+  display: grid;
+  gap: $space-5;
+
+  &__head {
+    display: flex;
+    justify-content: space-between;
+    align-items: end;
+    gap: $space-4;
+    flex-wrap: wrap;
+  }
+
+  &__controls {
+    display: flex;
+    align-items: center;
+    gap: $space-3;
+  }
+
+  // The horizontal window: exactly two blocks visible, rest clipped.
+  &__viewport {
+    overflow: hidden;
+  }
+
+  &__track {
+    display: flex;
+    gap: $space-5;
+    transition: transform $dive-duration $dive-easing;
+    will-change: transform;
+
+    @include reduced-motion {
+      transition: none;
+    }
+  }
+
+  &__note {
+    font-size: 0.9rem;
+  }
+}

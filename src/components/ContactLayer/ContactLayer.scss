@@ -1,0 +1,36 @@
+@use '../../styles/variables' as *;
+@use '../../styles/mixins' as *;
+
+.contact-layer {
+  text-align: center;
+  display: grid;
+  justify-items: center;
+  gap: $space-5;
+
+  &__links {
+    display: flex;
+    flex-wrap: wrap;
+    justify-content: center;
+    gap: $space-3;
+
+    a {
+      padding: $space-3 $space-5;
+      border-radius: $radius-pill;
+      border: 1px solid $color-accent;
+      color: $color-accent;
+      font-weight: 600;
+      transition: background 200ms ease, color 200ms ease;
+
+      &:hover,
+      &:focus-visible {
+        background: $color-accent;
+        color: $color-bg;
+      }
+    }
+  }
+
+  &__foot {
+    font-family: $font-mono;
+    font-size: 0.78rem;
+  }
+}

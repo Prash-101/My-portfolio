@@ -1,0 +1,17 @@
+@use '../../styles/variables' as *;
+
+.about-layer {
+  display: grid;
+  gap: $space-5;
+  max-width: 46rem;
+
+  &__bio {
+    font-size: 1.05rem;
+  }
+
+  &__skills {
+    display: flex;
+    flex-wrap: wrap;
+    gap: $space-2;
+  }
+}

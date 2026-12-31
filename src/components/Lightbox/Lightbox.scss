@@ -1,0 +1,12 @@
+@use '../../styles/variables' as *;
+
+.lightbox {
+  position: fixed;
+  inset: 0;
+  z-index: $z-expanded + 1;
+  display: grid;
+  place-items: center;
+  padding: $space-6;
+  background: rgba(5, 5, 7, 0.88);
+  cursor: zoom-out;
+}

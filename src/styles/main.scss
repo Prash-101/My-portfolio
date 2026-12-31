@@ -1,0 +1,7 @@
+/**
+ * Global stylesheet entry — imported once in src/main.js.
+ * Component styles live next to their components
+ * (components/Name/Name.scss) and are scoped there.
+ */
+@use 'reset';
+@use 'typography';

@@ -1,0 +1,19 @@
+@use '../../styles/variables' as *;
+
+.progress-dots {
+  display: inline-flex;
+  gap: $space-2;
+
+  i {
+    width: 0.5rem;
+    height: 0.5rem;
+    border-radius: 50%;
+    background: $color-line;
+    transition: background 250ms ease, transform 250ms ease;
+
+    &.is-on {
+      background: $color-accent;
+      transform: scale(1.35);
+    }
+  }
+}

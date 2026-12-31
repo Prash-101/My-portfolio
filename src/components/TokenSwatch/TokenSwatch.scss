@@ -1,0 +1,14 @@
+@use '../../styles/variables' as *;
+
+.token-swatch {
+  display: grid;
+  gap: $space-2;
+  align-content: start;
+
+  &__chip {
+    width: 2.4rem;
+    height: 2.4rem;
+    border-radius: $radius-sm;
+    border: 1px solid $color-line;
+  }
+}

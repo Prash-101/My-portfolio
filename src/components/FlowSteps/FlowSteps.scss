@@ -1,0 +1,20 @@
+@use '../../styles/variables' as *;
+
+.flow-steps {
+  display: flex;
+  flex-wrap: wrap;
+  gap: $space-2;
+  list-style: none;
+
+  li {
+    padding: $space-2 $space-3;
+    border: 1px solid $color-line;
+    border-radius: $radius-pill;
+    font-size: 0.85rem;
+
+    &:not(:last-child)::after {
+      content: ' →';
+      color: var(--card-accent, #{$color-accent});
+    }
+  }
+}

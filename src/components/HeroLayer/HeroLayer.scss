@@ -1,0 +1,29 @@
+@use '../../styles/variables' as *;
+@use '../../styles/mixins' as *;
+
+.hero-layer {
+  text-align: center;
+  display: grid;
+  justify-items: center;
+  gap: $space-4;
+
+  &__photo {
+    width: 112px;
+    height: 112px;
+    border-radius: 50%;
+    object-fit: cover;
+    border: 2px solid $color-accent-soft;
+  }
+
+  &__intro {
+    max-width: 38rem;
+    font-size: 1.08rem;
+  }
+
+  &__meta {
+    font-family: $font-mono;
+    font-size: 0.78rem;
+    letter-spacing: 0.08em;
+    color: $color-accent;
+  }
+}

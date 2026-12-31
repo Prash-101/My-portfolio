@@ -1,0 +1,29 @@
+import { mount } from '@vue/test-utils';
+import { describe, expect, it } from 'vitest';
+import CaseStudyExpanded from './CaseStudyExpanded.vue';
+import { getProject } from '@/data/projects.js';
+
+describe('CaseStudyExpanded', () => {
+  it('renders the full V2 process for a project', () => {
+    const wrapper = mount(CaseStudyExpanded, { props: { project: getProject('shopora') } });
+    for (const heading of ['Research', 'Pain points', 'Ideate', 'User flow', 'Wireframes', 'Hi-fi design', 'Final design']) {
+      expect(wrapper.text()).toContain(heading);
+    }
+    expect(wrapper.text()).toContain('Concept project');
+  });
+
+  it('emits collapse from the button and from Escape', async () => {
+    const wrapper = mount(CaseStudyExpanded, { props: { project: getProject('aura') } });
+    await wrapper.get('.case-study-expanded__collapse').trigger('click');
+    expect(wrapper.emitted('collapse')).toHaveLength(1);
+    window.dispatchEvent(new KeyboardEvent('keydown', { key: 'Escape' }));
+    expect(wrapper.emitted('collapse')).toHaveLength(2);
+  });
+
+  it('enlarges a hi-fi tile in the lightbox', async () => {
+    const wrapper = mount(CaseStudyExpanded, { props: { project: getProject('amora') } });
+    await wrapper.findAll('.tile--hifi')[0].trigger('click');
+    expect(wrapper.find('.lightbox').exists()).toBe(true);
+    expect(wrapper.text()).toContain('Amora —');
+  });
+});

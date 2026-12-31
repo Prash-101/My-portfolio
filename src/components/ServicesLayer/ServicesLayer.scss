@@ -1,0 +1,27 @@
+@use '../../styles/variables' as *;
+@use '../../styles/mixins' as *;
+
+.services-layer {
+  display: grid;
+  gap: $space-5;
+  max-width: 48rem;
+
+  &__list {
+    display: grid;
+    gap: $space-4;
+
+    li {
+      display: flex;
+      gap: $space-4;
+      align-items: baseline;
+      padding-bottom: $space-4;
+      border-bottom: 1px solid $color-line;
+    }
+  }
+
+  &__index {
+    font-family: $font-mono;
+    color: $color-accent;
+    font-size: 0.85rem;
+  }
+}

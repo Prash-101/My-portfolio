@@ -1,0 +1,145 @@
+@use '../../styles/variables' as *;
+@use '../../styles/mixins' as *;
+
+.case-study-expanded {
+  // The box itself, grown: fixed inset, own scroll, contained overscroll
+  // so reading can never drag the background layer with it.
+  position: fixed;
+  inset: 3vh 3vw;
+  z-index: $z-expanded;
+  overflow-y: auto;
+  overscroll-behavior: contain;
+  @include no-scrollbar;
+  @include panel;
+  padding: $space-6;
+  display: grid;
+  gap: $space-6;
+  align-content: start;
+  background:
+    radial-gradient(90% 40% at 85% 0%, var(--card-accent) 0%, transparent 45%),
+    linear-gradient(170deg, var(--card-bg), $color-panel);
+  animation: case-study-expand $expand-duration $dive-easing;
+  outline: none;
+
+  &__header {
+    display: flex;
+    justify-content: space-between;
+    align-items: start;
+    gap: $space-4;
+  }
+
+
+  &__summary {
+    font-size: 1.08rem;
+    max-width: 44rem;
+  }
+
+  section {
+    display: grid;
+    gap: $space-4;
+
+    h3 {
+      color: var(--card-accent);
+    }
+  }
+
+  &__grid {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(200px, 1fr));
+    gap: $space-4;
+  }
+
+  &__list {
+    display: grid;
+    gap: $space-3;
+
+    li {
+      padding-left: $space-4;
+      border-left: 2px solid var(--card-accent);
+      color: $color-muted;
+      line-height: 1.6;
+    }
+  }
+
+
+
+  &__chips {
+    display: flex;
+    flex-wrap: wrap;
+    gap: $space-2;
+  }
+
+
+  .tile {
+    @include panel;
+    padding: $space-5;
+    display: grid;
+    gap: $space-2;
+    align-content: end;
+    text-align: left;
+
+    &--wireframe {
+      min-height: 9rem;
+      border-style: dashed;
+      color: $color-muted;
+      font-family: $font-mono;
+      font-size: 0.82rem;
+    }
+
+    &--hifi {
+      width: 100%;
+      min-height: 11rem;
+      margin-bottom: $space-4;
+      break-inside: avoid;
+      background:
+        linear-gradient(160deg, var(--card-accent) 0%, transparent 55%),
+        linear-gradient(200deg, var(--card-bg), $color-panel-soft);
+      color: $color-text;
+      font-family: $font-display;
+      font-size: 1.15rem;
+      cursor: zoom-in;
+
+      small {
+        font-family: $font-body;
+        font-size: 0.75rem;
+        color: $color-muted;
+      }
+    }
+
+    &--tall {
+      min-height: 16rem;
+    }
+
+    &--enlarged {
+      width: min(560px, 100%);
+      min-height: 60vh;
+      margin: 0;
+      cursor: zoom-out;
+    }
+  }
+
+
+
+  @include below($bp-mobile) {
+    inset: 0;
+    border-radius: 0;
+    padding: $space-5 $space-4;
+  }
+
+  @include reduced-motion {
+    animation: none;
+  }
+}
+
+@keyframes case-study-expand {
+  from {
+    opacity: 0;
+    transform: scale(0.86);
+    filter: blur(10px);
+  }
+  to {
+    opacity: 1;
+    transform: scale(1);
+    filter: blur(0);
+  }
+}

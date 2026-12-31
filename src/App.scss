@@ -1,0 +1,11 @@
+@use './styles/variables' as *;
+
+.app {
+  position: fixed;
+  inset: 0;
+  overflow: hidden;
+  // Deep-space backdrop: charcoal with a warm champagne glow at the core.
+  background:
+    radial-gradient(80% 60% at 50% 55%, rgba(201, 169, 106, 0.1), transparent 60%),
+    radial-gradient(120% 100% at 50% 0%, #17171c, $color-bg);
+}

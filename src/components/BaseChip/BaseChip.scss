@@ -1,0 +1,17 @@
+@use '../../styles/variables' as *;
+
+.base-chip {
+  display: inline-block;
+  padding: $space-1 $space-3;
+  border: 1px solid $color-line;
+  border-radius: $radius-pill;
+  font-size: 0.82rem;
+  color: $color-muted;
+
+  &--soft {
+    background: $color-accent-soft;
+    color: $color-text;
+    font-size: 0.85rem;
+    padding: $space-2 $space-3;
+  }
+}

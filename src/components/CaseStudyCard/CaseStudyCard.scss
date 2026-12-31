@@ -1,0 +1,58 @@
+@use '../../styles/variables' as *;
+@use '../../styles/mixins' as *;
+
+.case-study-card {
+  // Exactly two blocks visible on the Work layer (minus the track gap).
+  flex: 0 0 calc(50% - #{$space-3});
+  min-height: 24rem;
+  display: flex;
+  flex-direction: column;
+  gap: $space-3;
+  padding: $space-6;
+  border-radius: $radius-lg;
+  border: 1px solid $color-line;
+  background:
+    radial-gradient(120% 90% at 80% 0%, var(--card-accent) 0%, transparent 42%),
+    linear-gradient(165deg, var(--card-bg), $color-panel);
+
+  &__category {
+    @include eyebrow;
+    color: var(--card-accent);
+  }
+
+  &__name {
+    font-size: clamp(1.9rem, 4vw, 2.8rem);
+  }
+
+  &__tagline {
+    flex: 1;
+  }
+
+  &__deliverables {
+    display: flex;
+    flex-wrap: wrap;
+    gap: $space-2;
+  }
+
+  &__foot {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: $space-3;
+    flex-wrap: wrap;
+  }
+
+  &__badge {
+    font-family: $font-mono;
+    font-size: 0.68rem;
+    letter-spacing: 0.14em;
+    text-transform: uppercase;
+    color: var(--card-accent);
+  }
+
+
+  @include below($bp-mobile) {
+    min-height: 20rem;
+    padding: $space-4;
+  }
+}

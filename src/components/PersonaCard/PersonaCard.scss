@@ -1,0 +1,7 @@
+@use '../../styles/variables' as *;
+
+.persona-card {
+  display: grid;
+  gap: $space-2;
+  align-content: start;
+}

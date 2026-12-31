@@ -1,0 +1,42 @@
+/** Global mixins — import alongside _variables.scss in component SCSS. */
+@use 'variables' as *;
+
+/// Mobile-first max-width media query.
+/// @param {Length} $width - breakpoint, e.g. $bp-mobile
+@mixin below($width) {
+  @media (max-width: $width) {
+    @content;
+  }
+}
+
+/// Respect users who prefer reduced motion: kill dive/particle animation.
+@mixin reduced-motion {
+  @media (prefers-reduced-motion: reduce) {
+    @content;
+  }
+}
+
+/// Small uppercase eyebrow label above section headings.
+@mixin eyebrow {
+  font-family: $font-mono;
+  font-size: 0.72rem;
+  letter-spacing: 0.32em;
+  text-transform: uppercase;
+  color: $color-accent;
+}
+
+/// Frosted panel used by cards and the expanded case-study box.
+@mixin panel {
+  background: linear-gradient(160deg, $color-panel-soft, $color-panel);
+  border: 1px solid $color-line;
+  border-radius: $radius-lg;
+}
+
+/// Hide scrollbars while keeping the element scrollable
+/// (expanded case-study sheet).
+@mixin no-scrollbar {
+  scrollbar-width: none;
+  &::-webkit-scrollbar {
+    display: none;
+  }
+}
