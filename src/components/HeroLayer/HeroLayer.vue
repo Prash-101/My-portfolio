@@ -1,7 +1,7 @@
 <script setup>
 /** HeroLayer — Surface: thin/bold two-line name, halo portrait right, stats row. */
 import { profile } from '@/data/content.js';
-import profileImage from '@/assets/profile.jpg';
+import profileImage from '@/assets/avatar.webp';
 defineEmits(['dive']);
 const stats=[['7+ yrs','Experience'],['Since 2022','UI Developer · UBA Solutions'],['6 crafts','Logo to motion graphics']];
 </script>

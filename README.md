@@ -77,7 +77,7 @@ prashant-portfolio-3d-depth-vue/
     ├── App.scss
     ├── App.spec.js
     ├── assets/
-    │   └── profile.jpg
+    │   └── avatar.webp
     ├── styles/                 # GLOBAL SCSS (one folder, in src/)
     │   ├── _variables.scss     # design tokens: palette, type, motion
     │   ├── _mixins.scss        # breakpoints, eyebrow, panel, reduced-motion
@@ -145,7 +145,7 @@ Component SCSS is scoped and imports global tokens explicitly:
   `src/styles/_variables.scss` (`$dive-duration`, `$dive-easing`, colours).
 - **Particle density:** `count` prop on `<ParticleCanvas>` in `App.vue`
   (default 140, tuned for low-spec phones).
-- **Profile photo:** replace `src/assets/profile.jpg`.
+- **Profile portrait:** replace `src/assets/avatar.webp`.
 
 ## Push to GitHub
 

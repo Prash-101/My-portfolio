@@ -12,7 +12,6 @@ defineProps({
 
 <template>
   <p v-if="visible" class="scroll-hint" data-testid="scroll-hint">
-    <span class="scroll-hint__line" aria-hidden="true" />
     {{ text }}
   </p>
 </template>

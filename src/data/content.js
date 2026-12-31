@@ -10,7 +10,7 @@ export const profile = {
   yearsExperience: '7+ years',
   currentRole: 'UI Developer at UBA Solutions since Nov 2022',
   intro:
-    'I build pixel-perfect web apps and reusable components with frontend teams — and design the interfaces behind them, from logo to landing page to motion.',
+    'I design interfaces, then build them pixel-perfect. Seven-plus years turning ideas into web and mobile experiences people enjoy using — currently at UBA Solutions.',
   links: {
     linkedin: 'https://www.linkedin.com/in/prashant-shrestha-132829184',
     dribbble: 'https://dribbble.com/Prashant_stha',

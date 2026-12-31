@@ -1,46 +1,26 @@
 @use '../../styles/variables' as *;
 @use '../../styles/mixins' as *;
 
+/* Artifact spec: mono hint, bottom-center desktop, bottom-right mobile. */
 .scroll-hint {
   position: fixed;
   left: 50%;
-  bottom: $space-5;
+  bottom: calc(16px + env(safe-area-inset-bottom));
   transform: translateX(-50%);
   z-index: $z-hint;
-  display: flex;
-  flex-direction: column;
-  align-items: center;
-  gap: $space-2;
   font-family: $font-mono;
-  font-size: 0.7rem;
+  font-size: 10.5px;
   letter-spacing: 0.3em;
   text-transform: uppercase;
-  color: $color-muted;
+  color: $color-faint;
   pointer-events: none;
+  white-space: nowrap;
 
-  &__line {
-    width: 1px;
-    height: 2.2rem;
-    background: linear-gradient($color-accent, transparent);
-    animation: scroll-hint-pulse 1.8s ease-in-out infinite;
-  }
-
-  @include reduced-motion {
-    &__line {
-      animation: none;
-    }
-  }
-}
-
-@keyframes scroll-hint-pulse {
-  0%,
-  100% {
-    opacity: 0.25;
-    transform: scaleY(0.7);
-    transform-origin: top;
-  }
-  50% {
-    opacity: 1;
-    transform: scaleY(1);
+  @include below($bp-mobile) {
+    left: auto;
+    right: 16px;
+    bottom: calc(40px + env(safe-area-inset-bottom));
+    transform: none;
+    text-align: right;
   }
 }
