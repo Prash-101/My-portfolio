@@ -81,7 +81,7 @@ function markLeaving(prevIndex, nextIndex) {
   if (prevIndex === nextIndex) return;
   leavingIndex.value = prevIndex;
   clearTimeout(leavingTimer);
-  leavingTimer = setTimeout(() => { leavingIndex.value = -1; }, ascending.value ? 160 : 520);
+  leavingTimer = setTimeout(() => { leavingIndex.value = -1; }, ascending.value ? 280 : 520);
 }
 const hintText = computed(() =>
   'Scroll to dive ↓',
@@ -157,13 +157,13 @@ function stepForce(delta) {
  * Back to the surface: animate up through EVERY layer in reverse
  * (Contact → Process → Services → Work horizontal-reverse → About
  * → Hero), one rush/surface transition + particle burst per step.
- * Paced at 100ms/step (user-requested); layer transitions shorten
+ * Paced at 250ms/step (user-requested); layer transitions shorten
  * during ascent (see .is-ascending) so each layer visibly passes
  * through instead of strobing. Any wheel / swipe / key / tap interrupts it.
  */
 const ascending = ref(false);
 let ascendTimer = null;
-const ASCEND_STEP_MS = 100;
+const ASCEND_STEP_MS = 250;
 function stopAscent() {
   ascending.value = false;
   clearTimeout(ascendTimer);

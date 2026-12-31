@@ -150,7 +150,7 @@ test('back to surface ascends through every layer in reverse', async ({ page }) 
   await page.keyboard.press('End'); // hero fits: jump to Contact
   await page.waitForTimeout(SETTLE_MS);
   expect(await currentLayer(page)).toBe('contact');
-  // 100ms/step is too fast to poll reliably: record every layer change.
+  // 250ms/step is too fast to poll reliably: record every layer change.
   await page.evaluate(() => {
     window.__ascentSeen = [];
     const app = document.querySelector('.app');
@@ -167,21 +167,21 @@ test('back to surface ascends through every layer in reverse', async ({ page }) 
   const seen = await page.evaluate(() => window.__ascentSeen);
   // Every intermediate layer was current, in exact reverse order.
   expect(seen).toEqual(['process', 'services', 'work', 'about', 'hero']);
-  // 100ms/step: 8 steps mobile (work reverses) / 5 desktop, with slack.
+  // 250ms/step: 8 steps mobile (work reverses) / 5 desktop, with slack.
   const steps = page.viewportSize().width <= 820 ? 8 : 5;
-  expect(Date.now() - startedAt).toBeLessThan(steps * 100 + 1600);
+  expect(Date.now() - startedAt).toBeLessThan(steps * 250 + 1600);
 });
 
 test('ascent is interrupted by a scroll gesture', async ({ page }) => {
   await page.keyboard.press('End');
   await page.waitForTimeout(SETTLE_MS);
-  // Dispatch in-page so the interrupt lands mid-ascent (100ms/step
+  // Dispatch in-page so the interrupt lands mid-ascent (250ms/step
   // leaves no time for synthetic mouse latency on desktop).
   await page.evaluate(async () => {
     document.querySelector('.contact-layer button')?.click()
       ?? [...document.querySelectorAll('button')]
         .find((b) => /Back to the surface/.test(b.textContent))?.click();
-    await new Promise((r) => setTimeout(r, 150));
+    await new Promise((r) => setTimeout(r, 400));
     window.dispatchEvent(new WheelEvent('wheel', { deltaY: 600, bubbles: true }));
   });
   await page.waitForTimeout(1800);
@@ -221,6 +221,31 @@ test('case-study box expands in place, scrolls internally, collapses back', asyn
   await expect(expanded).toBeHidden();
   expect(await currentLayer(page)).toBe('work');
   await expect(page.locator('[data-project="aura"]')).toBeVisible();
+});
+
+test('expanded case study bottom: final section visible, no blank void, no dive', async ({ page }) => {
+  await dive(page); await dive(page); // work
+  await page.getByRole('button', { name: 'Expand Aura case study' }).click();
+  const expanded = page.locator('[data-expanded="aura"]');
+  await page.waitForTimeout(900);
+  await expanded.evaluate((el) => { el.scrollTop = el.scrollHeight; });
+  await page.waitForTimeout(600);
+  // Regression: stagger CSS once left child 11 (Final design) at
+  // opacity 0 — a huge blank bottom. It must be fully opaque.
+  const finalOpacity = await expanded.locator('section[aria-label="Final design"]')
+    .evaluate((el) => getComputedStyle(el).opacity);
+  expect(finalOpacity).toBe('1');
+  await expect(expanded.locator('.case-study-expanded__footer')).toBeVisible();
+  await expect(expanded.getByText(/No client metrics are claimed/)).toBeVisible();
+  // Sticky collapse stays reachable at the bottom.
+  const collapse = await expanded.locator('.case-study-expanded__collapse').boundingBox();
+  expect(collapse.y).toBeLessThan(page.viewportSize().height * 0.3);
+  // Scrolling at the very bottom must not dive to the next layer.
+  await expanded.hover();
+  await page.mouse.wheel(0, 1200);
+  await page.waitForTimeout(900);
+  expect(await currentLayer(page)).toBe('work');
+  await expect(expanded).toBeVisible();
 });
 
 test('keyboard navigation dives and surfaces', async ({ page }) => {

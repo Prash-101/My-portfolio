@@ -51,7 +51,7 @@ First e2e run only: `npx playwright install chromium` to fetch the browser.
   both). The expanded case-study box and lightbox chain the same way.
 - **Back to the surface ascends.** The Contact button animates up
   through every layer in reverse (Work horizontal included) at
-  100ms/step with particle bursts; any scroll/tap/key interrupts it.
+  250ms/step with particle bursts; any scroll/tap/key interrupts it.
 - **Case studies expand, they don't modal.** Clicking a block grows the
   box itself to fill the viewport; the full V2 process (research with
   personas/competitor snapshot/insights → pain points → ideate with

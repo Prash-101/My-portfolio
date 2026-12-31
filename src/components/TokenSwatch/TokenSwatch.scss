@@ -1,14 +1,5 @@
 @use '../../styles/variables' as *;
-
-.token-swatch {
-  display: grid;
-  gap: $space-2;
-  align-content: start;
-
-  &__chip {
-    width: 2.4rem;
-    height: 2.4rem;
-    border-radius: $radius-sm;
-    border: 1px solid $color-line;
-  }
-}
+/* V2 .tok row */
+.token-swatch{display:flex;align-items:center;gap:13px;padding:9px 0;border-bottom:1px solid $color-line;background:none;border-radius:0;
+ &__chip{width:42px;height:42px;flex:0 0 42px;border-radius:12px;border:1px solid rgba(255,255,255,.16)}
+ h4{font-size:14px} p{margin-left:auto;font-family:$font-mono;font-size:12.5px;color:var(--card-accent,#{$color-accent});white-space:nowrap}}

@@ -13,7 +13,6 @@
  */
 import { computed, onBeforeUnmount, onMounted, ref, watch } from 'vue';
 import BaseButton from '@/components/BaseButton/BaseButton.vue';
-import BaseChip from '@/components/BaseChip/BaseChip.vue';
 import PersonaCard from '@/components/PersonaCard/PersonaCard.vue';
 import PainPointList from '@/components/PainPointList/PainPointList.vue';
 import FlowSteps from '@/components/FlowSteps/FlowSteps.vue';
@@ -45,9 +44,11 @@ const flipStyle = computed(() => {
   const o = props.origin;
   if (!o) return {};
   if (grown.value && !props.closing) {
-    const mx = window.innerWidth <= 820 ? 8 : window.innerWidth * 0.03;
-    const my = window.innerWidth <= 820 ? 8 : window.innerHeight * 0.03;
-    return { left: `${mx}px`, top: `${my}px`, width: `${window.innerWidth - mx * 2}px`, height: `${window.innerHeight - my * 2}px` };
+    // V2 modal-sheet geometry: centred, min(1040px, 94vw), 4vh top.
+    const mobile = window.innerWidth <= 820;
+    const width = mobile ? window.innerWidth - 16 : Math.min(1040, window.innerWidth * 0.94);
+    const my = mobile ? 8 : window.innerHeight * 0.03;
+    return { left: `${(window.innerWidth - width) / 2}px`, top: `${my}px`, width: `${width}px`, height: `${window.innerHeight - my * 2}px` };
   }
   return { left: `${o.left}px`, top: `${o.top}px`, width: `${o.width}px`, height: `${o.height}px` };
 });
@@ -86,26 +87,23 @@ onBeforeUnmount(() => window.removeEventListener('keydown', onKeydown));
     tabindex="-1"
     :aria-label="`${project.name} case study`"
   >
+    <BaseButton class="case-study-expanded__collapse" aria-label="Collapse case study" @click.stop="$emit('collapse')">
+      Collapse ✕
+    </BaseButton>
     <header class="case-study-expanded__header">
+      <p class="eyebrow">{{ project.category }} · Concept project</p>
+      <h2>{{ project.name }}</h2>
+      <p class="case-study-expanded__tagline">{{ project.tagline }}</p>
+      <p class="case-study-expanded__tradeoff">{{ project.summary }}</p>
+      <ul class="case-study-expanded__meta" aria-label="Role and deliverables">
+        <li><strong>Role</strong> {{ project.role }}</li>
+        <li v-for="item in project.deliverables" :key="item">{{ item }}</li>
+      </ul>
       <img class="case-study-expanded__photo" :src="images[project.id]" :alt="`${project.name} design`" />
-      <div class="case-study-expanded__title">
-        <p class="eyebrow">{{ project.category }} · Concept project</p>
-        <h2>{{ project.name }}</h2>
-        <p class="case-study-expanded__tagline">{{ project.tagline }}</p>
-      </div>
-      <BaseButton class="case-study-expanded__collapse" aria-label="Collapse case study" @click.stop="$emit('collapse')">
-        Collapse ✕
-      </BaseButton>
     </header>
 
-    <p class="case-study-expanded__summary">{{ project.summary }}</p>
-    <p><strong>Role:</strong> {{ project.role }}</p>
-    <ul class="case-study-expanded__chips" aria-label="Deliverables">
-      <li v-for="item in project.deliverables" :key="item"><BaseChip>{{ item }}</BaseChip></li>
-    </ul>
-
     <section aria-label="Research">
-      <h3>01 · Research</h3>
+      <h3 class="sec"><span class="sec__no">01</span> · Research</h3>
       <div class="case-study-expanded__grid">
         <PersonaCard
           v-for="persona in project.research.personas"
@@ -115,25 +113,27 @@ onBeforeUnmount(() => window.removeEventListener('keydown', onKeydown));
         />
       </div>
       <h4 class="case-study-expanded__subhead">Competitor snapshot</h4>
-      <div class="case-study-expanded__grid">
+      <div class="case-study-expanded__grid case-study-expanded__grid--3">
         <article v-for="rival in project.research.competitors" :key="rival.name" class="info-card">
           <h5>{{ rival.name }}</h5><p>{{ rival.note }}</p>
         </article>
       </div>
       <h4 class="case-study-expanded__subhead">Key insights</h4>
-      <ul class="case-study-expanded__list">
-        <li v-for="insight in project.research.insights" :key="insight">{{ insight }}</li>
-      </ul>
+      <div class="case-study-expanded__grid case-study-expanded__grid--3">
+        <article v-for="(insight, i) in project.research.insights" :key="insight" class="insight-card">
+          <span class="insight-card__no">{{ String(i + 1).padStart(2, '0') }}</span><p>{{ insight }}</p>
+        </article>
+      </div>
     </section>
 
     <section aria-label="Pain points">
-      <h3>02 · Pain points</h3>
+      <h3 class="sec"><span class="sec__no">02</span> · Pain points</h3>
       <PainPointList :items="project.painPoints" />
     </section>
 
     <section aria-label="Ideate">
-      <h3>03 · Ideate</h3>
-      <div class="case-study-expanded__grid">
+      <h3 class="sec"><span class="sec__no">03</span> · Ideate</h3>
+      <div class="case-study-expanded__grid case-study-expanded__grid--3">
         <article
           v-for="idea in project.ideate" :key="idea.title"
           class="info-card" :class="{ 'info-card--chosen': idea.chosen }"
@@ -145,12 +145,12 @@ onBeforeUnmount(() => window.removeEventListener('keydown', onKeydown));
     </section>
 
     <section aria-label="User flow">
-      <h3>04 · User flow</h3>
+      <h3 class="sec"><span class="sec__no">04</span> · User flow</h3>
       <FlowSteps :steps="project.flow" />
     </section>
 
     <section aria-label="Wireframes">
-      <h3>05 · Wireframes</h3>
+      <h3 class="sec"><span class="sec__no">05</span> · Wireframes</h3>
       <div class="case-study-expanded__grid case-study-expanded__grid--frames">
         <figure v-for="(frame, i) in project.wireframes" :key="frame.title" class="wireframe">
           <div class="wireframe__screen" aria-hidden="true">
@@ -166,7 +166,7 @@ onBeforeUnmount(() => window.removeEventListener('keydown', onKeydown));
     </section>
 
     <section aria-label="Hi-fi design">
-      <h3>06 · Hi-fi design</h3>
+      <h3 class="sec"><span class="sec__no">06</span> · Hi-fi design</h3>
       <p class="case-study-expanded__hint">Real final screens from the design boards — tap any screen to enlarge.</p>
       <MasonryGrid>
         <button
@@ -183,14 +183,22 @@ onBeforeUnmount(() => window.removeEventListener('keydown', onKeydown));
     </section>
 
     <section aria-label="Final design">
-      <h3>07 · Final design</h3>
-      <button type="button" class="final-hero" @click="enlargedTile = project.finalDesign.screens[0]">
-        <img :src="screenSrc(project.finalDesign.screens[0].image)" :alt="`${project.name} final design — ${project.finalDesign.screens[0].title}`" loading="lazy" />
-      </button>
+      <h3 class="sec"><span class="sec__no">07</span> · Final design</h3>
+      <div class="final-hero">
+        <button type="button" class="final-hero__screen" @click="enlargedTile = project.finalDesign.screens[0]">
+          <img :src="screenSrc(project.finalDesign.screens[0].image)" :alt="`${project.name} final design — ${project.finalDesign.screens[0].title}`" loading="lazy" />
+        </button>
+        <div class="final-hero__side">
+          <span class="final-hero__float"><small>Role</small><b>{{ project.role }}</b></span>
+          <span class="final-hero__float"><small>Deliverables</small><b>{{ project.deliverables.join(' · ') }}</b></span>
+        </div>
+      </div>
       <p class="case-study-expanded__notes">{{ project.finalDesign.notes }}</p>
 
+      <div class="ds-grid">
+      <div class="ds-panel">
       <h4 class="case-study-expanded__subhead">Design system · Colour tokens</h4>
-      <div class="case-study-expanded__grid">
+      <div class="token-list">
         <TokenSwatch
           v-for="token in project.finalDesign.tokens"
           :key="token.name"
@@ -198,6 +206,8 @@ onBeforeUnmount(() => window.removeEventListener('keydown', onKeydown));
           :hex="token.hex"
         />
       </div>
+      </div>
+      <div class="ds-panel">
       <h4 class="case-study-expanded__subhead">Typography scale</h4>
       <p>{{ project.finalDesign.type }}</p>
       <ul class="type-scale">
@@ -206,9 +216,11 @@ onBeforeUnmount(() => window.removeEventListener('keydown', onKeydown));
         </li>
       </ul>
       <p><strong>Spacing &amp; radius:</strong> {{ project.finalDesign.spacing }}</p>
+      </div>
+      </div>
 
       <h4 class="case-study-expanded__subhead">Key components</h4>
-      <div class="case-study-expanded__grid">
+      <div class="case-study-expanded__grid case-study-expanded__grid--2">
         <article v-for="c in project.finalDesign.componentDetails" :key="c.name" class="info-card">
           <h5>{{ c.name }}</h5><p>{{ c.detail }}</p>
         </article>
@@ -226,13 +238,18 @@ onBeforeUnmount(() => window.removeEventListener('keydown', onKeydown));
       </div>
 
       <h4 class="case-study-expanded__subhead">Responsive &amp; state variants</h4>
-      <div class="case-study-expanded__grid">
+      <div class="case-study-expanded__grid case-study-expanded__grid--3">
         <article v-for="variant in project.variants" :key="variant.name" class="info-card">
           <h5>{{ variant.name }}</h5><p>{{ variant.detail }}</p>
         </article>
       </div>
       <p class="case-study-expanded__concept-note">Concept project — imagery AI-generated for this case study. No client metrics are claimed; outcomes above are design goals.</p>
     </section>
+
+    <footer class="case-study-expanded__footer">
+      <p>{{ project.name }} · Concept project</p>
+      <BaseButton aria-label="Back to work" @click.stop="$emit('collapse')">Back to work ✕</BaseButton>
+    </footer>
 
     <Lightbox
       :open="Boolean(enlargedTile)"

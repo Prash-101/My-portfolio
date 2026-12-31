@@ -7,7 +7,7 @@ defineProps({
 
 <template>
   <ol class="flow-steps">
-    <li v-for="step in steps" :key="step">{{ step }}</li>
+    <li v-for="(step, i) in steps" :key="step"><span class="flow-steps__no">{{ i + 1 }}</span>{{ step }}</li>
   </ol>
 </template>
 

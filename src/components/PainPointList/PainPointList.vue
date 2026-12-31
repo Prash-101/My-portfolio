@@ -14,6 +14,7 @@ defineProps({
       <strong>{{ item.title }}</strong>
       <span class="pain-point-list__severity">{{ item.severity }}</span>
       <p>{{ item.detail }}</p>
+      <span class="pain-point-list__bar" aria-hidden="true"><i :style="{ width: { High: '92%', Medium: '62%', Low: '36%' }[item.severity] }" /></span>
     </li>
   </ul>
 </template>

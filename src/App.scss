@@ -4,8 +4,8 @@
  &::after{content:'';position:absolute;inset:0;z-index:40;pointer-events:none;
   background:radial-gradient(ellipse at center,transparent 55%,rgba(0,0,0,.55))}}
 
-/* Fast ascent (100ms/step): shorten layer transitions so each layer
+/* Fast ascent (250ms/step): shorten layer transitions so each layer
    visibly passes through rather than overlapping into a strobe. */
 .app.is-ascending .layer-shell{
- transition:opacity 180ms $dive-easing,transform 180ms $dive-easing,filter 180ms $dive-easing,visibility 0s linear 180ms;
+ transition:opacity 300ms $dive-easing,transform 300ms $dive-easing,filter 300ms $dive-easing,visibility 0s linear 300ms;
  &.is-active{transition-delay:0s}}
