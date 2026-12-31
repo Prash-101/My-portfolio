@@ -136,29 +136,40 @@ test('back to surface ascends through every layer in reverse', async ({ page }) 
   await page.keyboard.press('End'); // hero fits: jump to Contact
   await page.waitForTimeout(SETTLE_MS);
   expect(await currentLayer(page)).toBe('contact');
+  // 100ms/step is too fast to poll reliably: record every layer change.
+  await page.evaluate(() => {
+    window.__ascentSeen = [];
+    const app = document.querySelector('.app');
+    new MutationObserver(() => {
+      const layer = app.dataset.currentLayer;
+      if (window.__ascentSeen[window.__ascentSeen.length - 1] !== layer) {
+        window.__ascentSeen.push(layer);
+      }
+    }).observe(app, { attributes: true, attributeFilter: ['data-current-layer'] });
+  });
   const startedAt = Date.now();
   await page.getByRole('button', { name: /Back to the surface/ }).click();
-  const seen = [];
-  const deadline = Date.now() + 12_000;
-  while (Date.now() < deadline) {
-    const layer = await currentLayer(page);
-    if (layer !== 'contact' && seen[seen.length - 1] !== layer) seen.push(layer);
-    if (layer === 'hero') break;
-    await page.waitForTimeout(100);
-  }
+  await expect.poll(() => currentLayer(page), { timeout: 5000 }).toBe('hero');
+  const seen = await page.evaluate(() => window.__ascentSeen);
   // Every intermediate layer was current, in exact reverse order.
   expect(seen).toEqual(['process', 'services', 'work', 'about', 'hero']);
-  // ~450ms/step: 8 steps mobile (work reverses) / 5 desktop, with slack.
+  // 100ms/step: 8 steps mobile (work reverses) / 5 desktop, with slack.
   const steps = page.viewportSize().width <= 820 ? 8 : 5;
-  expect(Date.now() - startedAt).toBeLessThan(steps * 450 + 1600);
+  expect(Date.now() - startedAt).toBeLessThan(steps * 100 + 1600);
 });
 
 test('ascent is interrupted by a scroll gesture', async ({ page }) => {
   await page.keyboard.press('End');
   await page.waitForTimeout(SETTLE_MS);
-  await page.getByRole('button', { name: /Back to the surface/ }).click();
-  await expect.poll(() => currentLayer(page)).toBe('process');
-  await page.mouse.wheel(0, 600); // interrupt
+  // Dispatch in-page so the interrupt lands mid-ascent (100ms/step
+  // leaves no time for synthetic mouse latency on desktop).
+  await page.evaluate(async () => {
+    document.querySelector('.contact-layer button')?.click()
+      ?? [...document.querySelectorAll('button')]
+        .find((b) => /Back to the surface/.test(b.textContent))?.click();
+    await new Promise((r) => setTimeout(r, 150));
+    window.dispatchEvent(new WheelEvent('wheel', { deltaY: 600, bubbles: true }));
+  });
   await page.waitForTimeout(1800);
   expect(await currentLayer(page)).not.toBe('hero');
 });

@@ -3,3 +3,9 @@
  background:radial-gradient(ellipse 70% 55% at 50% 46%,#211b12,#14110c 48%,#0c0b09);
  &::after{content:'';position:absolute;inset:0;z-index:40;pointer-events:none;
   background:radial-gradient(ellipse at center,transparent 55%,rgba(0,0,0,.55))}}
+
+/* Fast ascent (100ms/step): shorten layer transitions so each layer
+   visibly passes through rather than overlapping into a strobe. */
+.app.is-ascending .layer-shell{
+ transition:opacity 180ms $dive-easing,transform 180ms $dive-easing,filter 180ms $dive-easing,visibility 0s linear 180ms;
+ &.is-active{transition-delay:0s}}
