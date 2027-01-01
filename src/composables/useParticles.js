@@ -127,18 +127,17 @@ export function swimDensity(flow) {
 }
 
 /**
- * Prominence by viewport. Desktop marine snow was too faint to see
- * (user report): more, larger, brighter dots there. Mobile keeps
- * the exact tuned values — appearance there must not regress.
+ * Prominence by viewport. Desktop gets more/larger dots; alpha kept
+ * subtle at rest (user polish feedback) so snow stays a backdrop.
  */
 export function particleProfile(width) {
   if (width >= 1024) {
-    return { count: 330, radiusScale: 1.6, alphaScale: 2.0, alphaCap: 0.62, glow: 0.16, dotScale: 0.88 };
+    return { count: 330, radiusScale: 1.45, alphaScale: 1.55, alphaCap: 0.48, glow: 0.1, dotScale: 0.88 };
   }
   if (width >= 640) {
-    return { count: 240, radiusScale: 1.3, alphaScale: 1.5, alphaCap: 0.5, glow: 0.1, dotScale: 0.78 };
+    return { count: 240, radiusScale: 1.2, alphaScale: 1.2, alphaCap: 0.4, glow: 0.06, dotScale: 0.78 };
   }
-  return { count: 105, radiusScale: 1.15, alphaScale: 1.45, alphaCap: 0.46, glow: 0, dotScale: 0.72 };
+  return { count: 105, radiusScale: 1.05, alphaScale: 1.15, alphaCap: 0.36, glow: 0, dotScale: 0.72 };
 }
 
 /** Cursor field radius / max push in px (desktop pointer only). */

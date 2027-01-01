@@ -73,7 +73,7 @@ test('work layer stacks case-study cards on scroll before diving on', async ({ p
   await expect(aura).toHaveClass(/is-top/);
   // One full-layout box: (nearly) full width, centred, in viewport.
   const auraBox = await aura.boundingBox();
-  expect(auraBox.width).toBeGreaterThan(vw * (mobile ? 0.85 : 0.6));
+  expect(auraBox.width).toBeGreaterThan(vw * (mobile ? 0.8 : 0.6)); // inset for soft shadow
   expect(auraBox.x).toBeGreaterThanOrEqual(0);
   expect(auraBox.x + auraBox.width).toBeLessThanOrEqual(vw + 1);
   // Upcoming cards wait below the deck, not beside the top card.

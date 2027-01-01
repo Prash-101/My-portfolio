@@ -34,7 +34,6 @@ const ContactLayer = defineAsyncComponent(
 );
 const loadCaseStudyExpanded = () => import('@/components/CaseStudyExpanded/CaseStudyExpanded.vue');
 const CaseStudyExpanded = defineAsyncComponent(loadCaseStudyExpanded);
-import ScrollHint from '@/components/ScrollHint/ScrollHint.vue';
 import LayerNav from '@/components/LayerNav/LayerNav.vue';
 import auraHero from '@/assets/projects/aura.jpg';
 import savoriaHero from '@/assets/projects/savoria.jpg';
@@ -72,7 +71,6 @@ const layerComponents = {
   contact: ContactLayer,
 };
 
-const showHint = computed(() => !expandedProject.value && dive.layerIndex.value === 0);
 /** Per-layer deep-sea palette as CSS variables (interpolated). */
 const seaStyle = computed(() => depthStyle(dive.layerIndex.value));
 const seaParticles = computed(() => depthParticles(dive.layerIndex.value));
@@ -84,10 +82,6 @@ function markLeaving(prevIndex, nextIndex) {
   clearTimeout(leavingTimer);
   leavingTimer = setTimeout(() => { leavingIndex.value = -1; }, traveling.value ? 380 : 520);
 }
-const hintText = computed(() =>
-  'Scroll to dive ↓',
-);
-
 /** One gesture = one step: ignore input until the dive settles. */
 let lastStepAt = 0;
 const STEP_COOLDOWN_MS = 780;
@@ -373,7 +367,6 @@ onBeforeUnmount(() => {
       @go="travelTo"
     />
 
-    <ScrollHint :visible="showHint" :text="hintText" />
   </main>
 </template>
 

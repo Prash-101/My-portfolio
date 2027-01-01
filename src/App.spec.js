@@ -3,11 +3,12 @@ import { describe, expect, it } from 'vitest';
 import App from './App.vue';
 
 describe('App', () => {
-  it('starts on the hero layer with particles and a scroll hint', () => {
+  it('starts on the hero layer with particles and one dive call to action', () => {
     const wrapper = mount(App);
     expect(wrapper.get('.app').attributes('data-current-layer')).toBe('hero');
     expect(wrapper.find('[data-testid="particle-canvas"]').exists()).toBe(true);
-    expect(wrapper.text()).toContain('Scroll to dive');
+    expect(wrapper.text()).toContain('Dive deeper');
+    expect(wrapper.text()).not.toContain('Scroll to dive');
   });
 
   it('dives on ArrowDown and surfaces on ArrowUp', async () => {

@@ -8,10 +8,11 @@
    Transform/opacity only — cheap on low-spec phones. */
 .case-study-card {
   position: absolute;
-  left: 0; right: 0;
-  top: var(--stack-top, 0px);
-  bottom: 0;
-  width: 100%;
+  /* Inset from deck edges so the soft shadow has room to fall
+     inside the deck instead of being cut sharply at its border. */
+  left: 14px; right: 14px;
+  top: calc(var(--stack-top, 0px) + 14px);
+  bottom: 14px;
   max-width: 1040px;
   margin-inline: auto;
   cursor: pointer;
@@ -19,7 +20,7 @@
   flex-direction: column;
   border-radius: 24px;
   border: 1px solid rgba(243, 234, 217, 0.12);
-  box-shadow: 0 -18px 48px rgba(0, 0, 0, 0.45);
+  box-shadow: 0 -8px 28px rgba(0, 0, 0, 0.26), 0 22px 52px rgba(0, 0, 0, 0.34), 0 4px 14px rgba(0, 0, 0, 0.18);
   color: $color-text;
   padding: clamp(16px, 2.2vw, 26px);
   overflow: hidden;
@@ -103,6 +104,8 @@
 
 @include below($bp-mobile) {
   .case-study-card {
+    left: 8px; right: 8px; bottom: 10px;
+    top: calc(var(--stack-top, 0px) + 10px);
     border-radius: 20px;
     padding: 16px;
     &__top { gap: 10px; }
