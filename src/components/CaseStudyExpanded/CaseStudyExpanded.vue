@@ -1,17 +1,18 @@
 <script setup>
 /**
- * CaseStudyExpanded — the case-study box, expanded in place.
+ * CaseStudyExpanded — full-page case study, pushed in sideways.
  *
- * Not a modal: the clicked block grows to fill the viewport and the
- * full V2-style process scrolls inside it (research → pain points →
- * ideate → user flow → wireframes → masonry hi-fi → final design),
- * composed from reusable primitives (PersonaCard, PainPointList,
- * FlowSteps, MasonryGrid, TokenSwatch, Lightbox).
- * `overscroll-behavior: contain` + App-level scroll lock guarantee
- * the background layer never moves while reading. Collapse (button
- * or Escape) shrinks it back into its track slot.
+ * Page-push navigation: clicking a case-study box slides this
+ * whole page in from the right while App pushes the Work layer
+ * left with parallax scale/dim (see .is-case-pushed in App.scss);
+ * collapse reverses both. Inside is the full V2-style process
+ * (research -> pain points -> ideate -> user flow -> wireframes ->
+ * masonry hi-fi -> final design), composed from reusable
+ * primitives. Only `transform` animates (compositor), below-fold
+ * sections mount in stages after the slide, and overscroll
+ * containment + App scroll-lock keep the pushed page still.
  */
-import { computed, onBeforeUnmount, onMounted, ref, watch } from 'vue';
+import { onBeforeUnmount, onMounted, ref, watch } from 'vue';
 import BaseButton from '@/components/BaseButton/BaseButton.vue';
 import PersonaCard from '@/components/PersonaCard/PersonaCard.vue';
 import PainPointList from '@/components/PainPointList/PainPointList.vue';
@@ -35,56 +36,24 @@ function screenSrc(image) {
 
 const props = defineProps({
   project: { type: Object, required: true },
-  /** Card rect the box grows from / shrinks back into (FLIP). */
-  origin: { type: Object, default: null },
   closing: { type: Boolean, default: false },
 });
-const grown = ref(false);
+const open = ref(false);
 /**
- * Below-fold sections (02-07 + footer) mount only after the grow
+ * Below-fold sections (02-07 + footer) mount only after the slide
  * finishes: laying out the full sheet (masonry, grids, 20+ images)
- * inside the opening animation was the main mobile long-task source,
- * and scrolling is locked during the grow anyway. No origin (tests /
- * reduced motion) renders everything immediately.
+ * inside the slide was the main mobile long-task source, and
+ * scrolling is locked during the slide anyway. Reduced motion
+ * renders everything immediately (fade fallback).
  */
-const detailsStage = ref(props.origin ? 0 : 2);
+const detailsStage = ref(0);
 let detailsTimer = null;
-/** True while the FLIP transition runs (will-change only then). */
+/** True while the slide runs (will-change only then). */
 const animating = ref(true);
 let settleTimer = null;
 
-/**
- * Compositor-only FLIP: the sheet is laid out ONCE at its final
- * geometry; opening animates only `transform: translate` +
- * `clip-path: inset()` from the card rect, so the box visibly
- * expands and details are revealed with no layout, no scaling
- * re-raster, and no text squash. (Animating left/top/width/height
- * forced full layout + masonry reflow every frame; scaling the
- * huge sheet forced re-raster every frame — both lagged on mobile.)
- */
-function finalGeometry() {
-  const mobile = window.innerWidth <= 820;
-  const width = mobile ? window.innerWidth - 16 : Math.min(1040, window.innerWidth * 0.94);
-  const top = mobile ? 8 : window.innerHeight * 0.03;
-  return { left: (window.innerWidth - width) / 2, top, width, height: window.innerHeight - top * 2 };
-}
-const flip = computed(() => {
-  const o = props.origin;
-  const f = finalGeometry();
-  const base = { left: `${f.left}px`, top: `${f.top}px`, width: `${f.width}px`, height: `${f.height}px` };
-  if (!o || (grown.value && !props.closing)) return { outer: base, inner: {} };
-  const radius = window.innerWidth <= 820 ? 20 : 28;
-  return {
-    outer: {
-      ...base,
-      transform: `translate(${o.left - f.left}px, ${o.top - f.top}px)`,
-      clipPath: `inset(0 ${Math.max(0, f.width - o.width)}px ${Math.max(0, f.height - o.height)}px 0 round ${radius}px)`,
-    },
-    inner: {},
-  };
-});
 watch(() => props.closing, (c) => {
-  if (c) { grown.value = false; animating.value = true; }
+  if (c) { open.value = false; animating.value = true; }
 });
 const emit = defineEmits(['collapse']);
 
@@ -102,17 +71,18 @@ function onKeydown(event) {
 }
 
 onMounted(() => {
+  if (window.matchMedia?.('(prefers-reduced-motion: reduce)').matches) detailsStage.value = 2;
   window.addEventListener('keydown', onKeydown);
-  requestAnimationFrame(() => requestAnimationFrame(() => { grown.value = true; }));
+  requestAnimationFrame(() => requestAnimationFrame(() => { open.value = true; }));
   // Drop will-change once settled so the huge sheet doesn't hold a
   // permanent compositor layer while scrolling.
-  settleTimer = setTimeout(() => { animating.value = false; }, 600);
+  settleTimer = setTimeout(() => { animating.value = false; }, 640);
   if (detailsStage.value === 0) {
     // Two stages so no single mount lays out the whole sheet at once.
     detailsTimer = setTimeout(() => {
       detailsStage.value = 1;
       detailsTimer = setTimeout(() => { detailsStage.value = 2; }, 180);
-    }, 540);
+    }, 560);
   }
   sheetRef.value?.focus();
 });
@@ -123,13 +93,13 @@ onBeforeUnmount(() => { clearTimeout(settleTimer); clearTimeout(detailsTimer); w
   <article
     ref="sheetRef"
     class="case-study-expanded"
-    :class="{ 'is-grown': grown && !closing, 'is-closing': closing, 'is-animating': animating }"
-    :style="{ '--card-bg': project.palette.bg, '--card-accent': project.palette.accent, ...flip.outer }"
+    :class="{ 'is-open': open && !closing, 'is-closing': closing, 'is-animating': animating }"
+    :style="{ '--card-bg': project.palette.bg, '--card-accent': project.palette.accent }"
     :data-expanded="project.id"
     tabindex="-1"
     :aria-label="`${project.name} case study`"
   >
-   <div class="case-study-expanded__scroll" data-scroll-chain :style="flip.inner">
+   <div class="case-study-expanded__scroll" data-scroll-chain>
     <BaseButton class="case-study-expanded__collapse" aria-label="Collapse case study" @click.stop="$emit('collapse')">
       Collapse ✕
     </BaseButton>

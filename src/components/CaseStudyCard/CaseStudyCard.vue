@@ -4,7 +4,7 @@
  * outlined CONCEPT PROJECT pill, subtitle, masonry collage of mini
  * tiles, short description and a white "Read case study ↗" pill.
  * Clicking the card (or the button) expands the box itself in place
- * (FLIP from this card's rect — no modal).
+ * (page-push: case page slides in from the right).
  */
 import CaseStudyCollage from '@/components/CaseStudyCollage/CaseStudyCollage.vue';
 

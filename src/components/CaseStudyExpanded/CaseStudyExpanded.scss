@@ -2,31 +2,30 @@
 @use '../../styles/mixins' as *;
 
 /**
- * Expanded case study — Portfolio V2 modal-sheet layout, adapted to
- * the expand-in-place box: centred sheet (min(1040px, 94vw), radius
- * 28, clamp padding), sticky collapse, eyebrow → huge uppercase title
+ * Expanded case study — full page pushed in from the right
+ * (page-push navigation), content column min(1040px, 100%),
+ * sticky collapse, eyebrow → huge uppercase title
  * → tradeoff callout → meta pills, numbered sections (.sec), V2
  * research/pain/ideate/flow/wireframe/masonry/final-design grids.
  * Per-project palette via --card-accent / --card-bg.
  */
 .case-study-expanded {
+  /* Page-push: whole page slides in from the right over the Work
+     layer, which App pushes left (parallax scale/dim). Only
+     transform animates; layout happens once at final geometry. */
   position: fixed;
-  left: 3vw; top: 3vh; width: 94vw; height: 94vh;
-  /* Transform-only FLIP (see CaseStudyExpanded.vue): layout happens
-     once at final geometry; only transform animates, so opening
-     never reflows this huge sheet frame by frame. */
-  transform-origin: 0 0;
-  transition: transform .52s cubic-bezier(.22,.9,.24,1), clip-path .52s cubic-bezier(.22,.9,.24,1);
+  inset: 0;
+  transform: translateX(102%);
+  transition: transform .56s cubic-bezier(.22,.9,.24,1);
+  &.is-open { transform: translateX(0); }
   &.is-animating {
-    will-change: transform, clip-path;
-    /* Solid fill + no shadow while growing: gradient/shadow repaint
-       of the huge sheet is pure cost mid-animation. */
+    will-change: transform;
+    /* Solid fill while sliding: gradient repaint of the huge page
+       is pure cost mid-animation. */
     background: var(--card-bg);
-    box-shadow: none;
   }
-  border-radius: 28px;
-  border: 1px solid $color-line;
-  box-shadow: 0 24px 64px rgba(0,0,0,.55);
+  border-left: 1px solid $color-line;
+  box-shadow: -28px 0 72px rgba(0,0,0,.55);
   z-index: $z-expanded;
   overflow: hidden;
   contain: layout paint;
@@ -36,11 +35,13 @@
   outline: none;
   color: $color-text;
 
-  /* Inner scroll region at final layout, revealed by the clip as
-     the box grows. Scrolling unlocks once grown; overscroll
-     containment keeps the frozen background layer still. */
+  /* Inner scroll region: content column centred at reading width
+     inside the full page. Scrolling unlocks once open; overscroll
+     containment keeps the pushed background page still. */
   &__scroll {
     height: 100%;
+    width: min(1040px, 100%);
+    margin-inline: auto;
     overflow: hidden;
     padding: clamp(28px, 5vw, 56px);
     padding-bottom: calc(clamp(28px, 5vw, 56px) + env(safe-area-inset-bottom));
@@ -51,14 +52,14 @@
     @include no-scrollbar;
     > * { min-width: 0; }
   }
-  &.is-grown &__scroll {
+  &.is-open &__scroll {
     overflow-y: auto;
     overscroll-behavior: contain;
     touch-action: pan-y;
     -webkit-overflow-scrolling: touch;
   }
 
-  // V2 .modal-close: sticky, always reachable (incl. at the bottom).
+  // Sticky collapse: always reachable (incl. at the bottom).
   &__collapse {
     position: sticky;
     top: 0;
@@ -230,8 +231,7 @@
     &__grid--screens { grid-template-columns: repeat(2, minmax(0, 1fr)); }
   }
   @include below($bp-mobile) {
-    border-radius: 20px;
-    box-shadow: 0 16px 40px rgba(0,0,0,.5);
+    box-shadow: -16px 0 44px rgba(0,0,0,.5);
     &__scroll { padding: calc(18px + env(safe-area-inset-top)) 18px calc(30px + env(safe-area-inset-bottom)); }
     h2 { font-size: 40px; }
     .eyebrow { font-size: 11px; letter-spacing: .18em; }
@@ -254,23 +254,25 @@
   @include reduced-motion { animation: none; }
 }
 
-/* Details fade in while the box grows. Opacity-only and limited to
-   the first sections (the rest sit below the fold); the grown state
+/* Details fade in while the page slides. Opacity-only and limited to
+   the first sections (the rest sit below the fold); the open state
    forces every child opaque so nothing can stay invisible at the
    bottom (the old blank-bottom bug). */
 .case-study-expanded__scroll > * { opacity: 0; transition: opacity .32s ease; }
 .case-study-expanded__scroll > .case-study-expanded__header,
 .case-study-expanded__scroll > .case-study-expanded__collapse { opacity: 1; }
 @for $i from 2 through 5 {
-  .case-study-expanded.is-grown .case-study-expanded__scroll > *:nth-child(#{$i}) {
+  .case-study-expanded.is-open .case-study-expanded__scroll > *:nth-child(#{$i}) {
     transition-delay: #{0.05 + ($i - 2) * 0.05}s;
   }
 }
-.case-study-expanded.is-grown .case-study-expanded__scroll > * { opacity: 1; }
+.case-study-expanded.is-open .case-study-expanded__scroll > * { opacity: 1; }
 .case-study-expanded.is-closing .case-study-expanded__scroll > *:not(.case-study-expanded__header):not(.case-study-expanded__collapse) {
   opacity: 0; transition-delay: 0s; transition-duration: .16s;
 }
 @media (prefers-reduced-motion: reduce) {
-  .case-study-expanded { transition: none; }
+  /* Fade fallback: no sideways travel, page simply appears. */
+  .case-study-expanded { transform: none; opacity: 0; transition: opacity .2s ease; }
+  .case-study-expanded.is-open { opacity: 1; }
   .case-study-expanded__scroll > * { opacity: 1; transition: none; }
 }

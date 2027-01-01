@@ -9,7 +9,7 @@
  *    but only after scrollable content in the current layer has
  *    been scrolled to its boundary (useScrollChain)
  *  - burst particles with motion blur on every successful step
- *  - expand/collapse case-study boxes with background scroll-lock
+ *  - page-push case-study pages (slide in right, Work pushed left)
  *
  * All navigation rules live in useLayerDive; this file only feeds it
  * input and reacts to what moved.
@@ -59,7 +59,6 @@ const scrollLock = useScrollLock();
 const particleBurst = ref(0);
 /** Project whose box is currently expanded, or null. */
 const expandedProject = ref(null);
-const expandOrigin = ref(null);
 const expandClosing = ref(false);
 
 const layerComponents = {
@@ -268,19 +267,18 @@ function onKeydown(event) {
   }
 }
 
-/** Expand a case-study box in place and freeze the background. */
-function expandProject(project, rect) {
-  expandOrigin.value = rect ?? null;
+/** Push the case-study page in sideways; Work layer is pushed left. */
+function expandProject(project) {
   expandClosing.value = false;
   expandedProject.value = project;
   dive.setExpanded(true);
   scrollLock.lock();
 }
 
-/** Collapse back into its stack slot; dive input resumes. */
+/** Slide the page back out right; Work returns, dive input resumes. */
 function collapseProject() {
   if (expandClosing.value) return;
-  expandClosing.value = true; // box shrinks back into its slot first
+  expandClosing.value = true; // page slides out, Work un-pushes in sync
   setTimeout(() => {
     const id = expandedProject.value?.id;
     expandedProject.value = null;
@@ -288,7 +286,7 @@ function collapseProject() {
     dive.setExpanded(false);
     scrollLock.unlock();
     document.querySelector(`[data-project="${id}"] button`)?.focus();
-  }, 520);
+  }, 580);
 }
 
 /**
@@ -331,7 +329,7 @@ onBeforeUnmount(() => {
 </script>
 
 <template>
-  <main class="app" :class="{ 'is-traveling': traveling, 'is-ascending': traveling }" :style="seaStyle" :data-current-layer="dive.currentLayer.value.id">
+  <main class="app" :class="{ 'is-traveling': traveling, 'is-ascending': traveling, 'is-case-open': Boolean(expandedProject), 'is-case-pushed': Boolean(expandedProject) && !expandClosing }" :style="seaStyle" :data-current-layer="dive.currentLayer.value.id">
     <ParticleCanvas :burst="particleBurst" :direction="dive.direction.value" :paused="Boolean(expandedProject)" :colors="seaParticles" />
 
     <LayerShell
@@ -355,7 +353,6 @@ onBeforeUnmount(() => {
     <CaseStudyExpanded
       v-if="expandedProject"
       :project="expandedProject"
-      :origin="expandOrigin"
       :closing="expandClosing"
       @collapse="collapseProject"
     />

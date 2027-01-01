@@ -17,3 +17,14 @@
  &.is-active{transition-delay:0s}}
 /* Ascent unstacks Work at 350ms/step: cards keep pace. */
 .app.is-traveling .case-study-card{transition-duration:380ms}
+
+/* Page-push case study: while the case page slides in from the
+   right, the current (Work) layer is pushed left with parallax
+   scale + dim; collapse reverses both in sync (560ms). Extra
+   .layer-shell in the selector beats LayerShell's scoped rule. */
+.app.is-case-open .layer-shell.layer-shell.is-active{
+ transition:transform .56s cubic-bezier(.22,.9,.24,1),filter .56s cubic-bezier(.22,.9,.24,1),opacity .56s cubic-bezier(.22,.9,.24,1),visibility 0s}
+.app.is-case-pushed .layer-shell.layer-shell.is-active{
+ transform:translateX(-17%) scale(.94);filter:brightness(.48) saturate(.8)}
+@media (prefers-reduced-motion:reduce){
+ .app.is-case-pushed .layer-shell.layer-shell.is-active{transform:none;filter:brightness(.6)}}

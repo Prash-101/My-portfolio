@@ -244,7 +244,7 @@ test('ascent is interrupted by a scroll gesture', async ({ page }) => {
   expect(await currentLayer(page)).not.toBe('hero');
 });
 
-test('case-study box expands in place, scrolls internally, collapses back', async ({ page }) => {
+test('case-study page pushes in sideways, scrolls internally, slides back', async ({ page }) => {
   await dive(page);
   await dive(page); // work
   await page.getByRole('button', { name: 'Read Aura case study' }).click();
@@ -327,24 +327,33 @@ test('particles float at rest and swim on scroll', async ({ page }) => {
   expect(await currentLayer(page)).toBe('about');
 });
 
-test('expand grows from card slot, collapse shrinks back', async ({ page }) => {
+test('expand pushes page in from right, Work pushed left, collapse reverses', async ({ page }) => {
   await dive(page); await dive(page);
   const card = page.locator('[data-project="aura"]');
   const cardBox = await card.boundingBox();
+  const vw = page.viewportSize().width;
   await page.getByRole('button', { name: 'Read Aura case study' }).click();
   const expanded = page.locator('[data-expanded="aura"]');
-  await page.waitForTimeout(120);
+  await page.waitForTimeout(160);
   const midBox = await expanded.boundingBox();
-  expect(midBox.width).toBeGreaterThan(cardBox.width * 0.8);
+  // Mid-push: full-page panel partway in from the right edge.
+  expect(midBox.x).toBeGreaterThan(0);
+  expect(midBox.x).toBeLessThan(vw);
+  expect(midBox.width).toBeGreaterThan(vw * 0.95);
+  // Work layer is being pushed left with parallax scale/dim.
+  const workTransform = await page.locator('[data-layer="work"]')
+    .evaluate((el) => getComputedStyle(el).transform);
+  expect(workTransform).not.toBe('none');
   await page.waitForTimeout(700);
   const fullBox = await expanded.boundingBox();
-  // Full-layout stack card is already deck-wide; the expanded sheet
-  // matches its width and grows to (near) full viewport height.
-  expect(fullBox.width).toBeGreaterThan(cardBox.width * 0.9);
-  expect(fullBox.height).toBeGreaterThan(cardBox.height * 1.05);
+  expect(Math.abs(fullBox.x)).toBeLessThan(2);
+  expect(fullBox.width).toBeGreaterThan(vw * 0.98);
+  expect(fullBox.height).toBeGreaterThan(page.viewportSize().height * 0.98);
   await page.getByRole('button', { name: /Collapse/ }).click();
   await page.waitForTimeout(250);
-  await expect(expanded).toBeVisible(); // still shrinking, not instant-unmount
+  await expect(expanded).toBeVisible(); // sliding out, not instant-unmount
+  const outBox = await expanded.boundingBox();
+  expect(outBox.x).toBeGreaterThan(0); // moving back right
   await expect(expanded).toBeHidden({ timeout: 1500 });
   const backBox = await card.boundingBox();
   expect(Math.abs(backBox.x - cardBox.x)).toBeLessThan(2);
@@ -445,14 +454,14 @@ test('particles never elongate across resize, minimize/restore, or ascent', asyn
   expect(shot1.equals(shot2)).toBe(false);
 });
 
-test('expanded opening is transform-only FLIP and settles fast', async ({ page }) => {
+test('expanded opening is transform-only page-push and settles fast', async ({ page }) => {
   await dive(page); await dive(page); // work (chunk preloads here)
   await page.waitForTimeout(600);
   const startedAt = Date.now();
   await page.getByRole('button', { name: 'Read Aura case study' }).click();
   const expanded = page.locator('[data-expanded="aura"]');
-  await expect(expanded).toHaveClass(/is-grown/);
-  // Grown class lands within a frame or two; full 520ms transition
+  await expect(expanded).toHaveClass(/is-open/);
+  // Open class lands within a frame or two; full 560ms slide
   // must not be blocked by chunk load / layout thrash.
   expect(Date.now() - startedAt).toBeLessThan(900);
   const transition = await expanded.evaluate((el) => getComputedStyle(el).transitionProperty);
