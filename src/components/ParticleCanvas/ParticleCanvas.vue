@@ -18,7 +18,8 @@
 import { onBeforeUnmount, onMounted, ref, watch } from 'vue';
 import {
   burstVelocity, clampFrameScale, createParticles, decayVelocity,
-  particleProfile, projectParticle, resetParticleTrails, stepParticles, trailCapPx,
+  particleProfile, projectParticle, resetParticleTrails, stepParticles,
+  trailCapPx, TRANSITION_BLUR_MS, transitionBlur, transitionTrailCapPx,
 } from '@/composables/useParticles.js';
 
 const props = defineProps({
@@ -37,7 +38,11 @@ let W = 0, H = 0, dpr = 1, pointerX = 0, pointerY = 0, tPointerX = 0, tPointerY 
 // that eases in on move and out when the pointer leaves the window.
 let cursorX = -9999, cursorY = -9999, tCursorX = -9999, tCursorY = -9999;
 let cursorStrength = 0, tCursorStrength = 0;
-let lastTimestamp = null, maxTrailObserved = 0;
+let lastTimestamp = null, maxTrailObserved = 0, frameMaxTrail = 0;
+/** Active layer-transition motion blur {direction, start} or null.
+ *  Driven by the burst prop (actual layer-change events), envelope
+ *  follows the 760ms layer transition; cancelled on any reset. */
+let transition = null;
 /** After any restore transition, dots only for ~600ms: no streak can
  *  be drawn from a stale position while the browser settles. */
 let suppressStreaksUntil = 0;
@@ -57,6 +62,7 @@ const reducedMotion = typeof window !== 'undefined' &&
 /** Forget trails + velocity: the only safe state across transitions. */
 function resetField(reseed = false) {
   velocity = 0;
+  transition = null; // restore/resize: blur cancelled, dots only
   suppressStreaksUntil = performance.now() + 600;
   if (reseed && particles.length) particles = createParticles(particles.length);
   lastTimestamp = null;
@@ -72,7 +78,9 @@ function publishTrailStats() {
   const canvas = canvasRef.value;
   if (!canvas) return;
   canvas.dataset.trailCapPx = String(Math.round(trailCapPx(W || 390, H || 844)));
+  canvas.dataset.transitionTrailCapPx = String(Math.round(transitionTrailCapPx(W || 390, H || 844)));
   canvas.dataset.maxTrailPx = String(Math.round(maxTrailObserved));
+  canvas.dataset.currentTrailMaxPx = String(Math.round(frameMaxTrail));
   canvas.dataset.particleCount = String(particles.length);
 }
 
@@ -109,27 +117,37 @@ function draw(dtScale = 1) {
     canvas.dataset.pointerY = pointerY.toFixed(2);
     canvas.dataset.pointerStrength = cursorStrength.toFixed(2);
   }
+  const now = performance.now();
+  let blur = null;
+  if (transition && now >= suppressStreaksUntil) {
+    blur = transitionBlur((now - transition.start) / TRANSITION_BLUR_MS, transition.direction);
+    if (!blur.active) { transition = null; blur = null; }
+  }
+  if (canvas) {
+    canvas.dataset.blurIntensity = (blur?.intensity ?? 0).toFixed(2);
+    canvas.dataset.blurDirection = String(blur?.direction ?? 0);
+  }
+  frameMaxTrail = 0;
   stepParticles(particles, velocity, Math.random, dtScale);
   const colors = easedColors();
   for (const pt of particles) {
     const p = projectParticle(pt, W, H, velocity, pointerX, pointerY, colors, {
       profile,
       pointer: { x: cursorX, y: cursorY, strength: cursorStrength },
+      blur,
     });
     if (!p.onScreen) { pt.init = false; continue; }
     if (pt.init && p.trailLength > 0.5 && performance.now() >= suppressStreaksUntil) {
-      if (p.trailLength > maxTrailObserved) {
-        maxTrailObserved = p.trailLength;
-        publishTrailStats();
-      }
+      if (p.trailLength > frameMaxTrail) frameMaxTrail = p.trailLength;
+      if (p.trailLength > maxTrailObserved) maxTrailObserved = p.trailLength;
       ctx.lineCap = 'round';
-      if (p.stretch > 1.4) { // soft wide halo, only while streaking
+      if (p.stretch > 1.4 || p.blurLength > 6) { // soft wide halo, only while streaking
         ctx.strokeStyle = `rgba(${p.color},${p.alpha * 0.05})`;
         ctx.lineWidth = Math.min(2.6, p.r * 1.4);
         ctx.beginPath(); ctx.moveTo(p.x2, p.y2); ctx.lineTo(p.x, p.y); ctx.stroke();
       }
-      ctx.strokeStyle = `rgba(${p.color},${p.alpha * (W >= 1024 ? 0.55 : 0.3)})`;
-      ctx.lineWidth = Math.min(W >= 1024 ? 1.9 : 1.3, p.r);
+      ctx.strokeStyle = `rgba(${p.color},${Math.min(0.9, Math.max(p.alpha * ((W >= 1024 ? 0.55 : 0.3) + (blur?.intensity ?? 0) * 1.5), p.blurLength > 4 ? (blur?.intensity ?? 0) * 0.45 : 0))})`;
+      ctx.lineWidth = Math.min(W >= 1024 ? 2.2 : 1.8, p.r * (1 + (blur?.intensity ?? 0) * 0.6));
       ctx.beginPath(); ctx.moveTo(p.x2, p.y2); ctx.lineTo(p.x, p.y); ctx.stroke();
     }
     if (profile.glow > 0) { // soft desktop halo so snow reads at a glance
@@ -140,6 +158,7 @@ function draw(dtScale = 1) {
     ctx.beginPath(); ctx.arc(p.x, p.y, p.r * profile.dotScale, 0, 6.2832); ctx.fill();
     pt.px = p.x; pt.py = p.y; pt.init = true;
   }
+  publishTrailStats();
   velocity = decayVelocity(velocity);
 }
 
@@ -149,9 +168,15 @@ function frame(timestamp) {
   const dt = lastTimestamp === null ? 16.667 : timestamp - lastTimestamp;
   lastTimestamp = timestamp;
   const scale = clampFrameScale(dt);
-  if (scale === 0) {
-    // Long gap (minimize/restore/jank): re-seed, never replay it.
+  if (dt > 2500) {
+    // Real minimize/restore gap: re-seed, never replay it.
     resetField(true);
+  } else if (scale === 0) {
+    // Short jank gap (common mid layer-transition): drop stale
+    // trails for one frame only. A full reset here cancelled the
+    // transition motion blur and suppressed streaks for 600ms —
+    // exactly when the blur should peak (user report).
+    resetParticleTrails(particles);
   }
   draw(scale);
 }
@@ -189,6 +214,7 @@ watch(() => props.burst, () => {
     resetParticleTrails(particles); // reversal: drop stale trails
   }
   velocity = next;
+  transition = { direction: props.direction < 0 ? -1 : 1, start: performance.now() };
 });
 
 onMounted(() => {

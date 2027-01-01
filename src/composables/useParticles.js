@@ -12,8 +12,18 @@
  * never be replayed as one huge movement on restore.
  */
 export const IDLE_RUSH = 0.0011;
-/** Absolute ceiling for any single trail segment, in CSS px. */
+/** Absolute ceiling for any single trail segment at rest, in CSS px. */
 export const MAX_TRAIL_PX = 18;
+/**
+ * Ceiling ONLY during an active layer transition: radial motion-blur
+ * streaks (forward/backward through the water). The 18px rest cap
+ * killed the dive feel (user report); this restores it while the
+ * envelope below guarantees it exists only mid-transition and can
+ * never appear on minimize/restore (suppression cancels it).
+ */
+export const MAX_TRANSITION_TRAIL_PX = 56;
+/** Layer transition duration the blur envelope follows (ms). */
+export const TRANSITION_BLUR_MS = 760;
 /** Velocity ceiling: bursts can never exceed this, however spammed. */
 export const MAX_VELOCITY = 0.018;
 
@@ -120,6 +130,28 @@ export function trailCapPx(width, height) {
   return Math.min(MAX_TRAIL_PX, Math.max(10, Math.min(width, height) * 0.045));
 }
 
+/** Transition streak cap: <=56px, scaled down on small screens. */
+export function transitionTrailCapPx(width, height) {
+  return Math.min(MAX_TRANSITION_TRAIL_PX,
+    Math.max(28, Math.min(width, height) * 0.13));
+}
+
+/**
+ * Motion-blur envelope for a layer transition. Intensity follows a
+ * sine over the transition (0 at both ends, peak mid-dive) so
+ * streaks grow as you accelerate through the layer and melt back
+ * to dots as you settle. Direction +1 = dive (streak radially
+ * outward, moving forward), -1 = surface (streak inward, reverse).
+ */
+export function transitionBlur(progress, direction) {
+  const p = clamp(Number.isFinite(progress) ? progress : 0, 0, 1);
+  return {
+    intensity: Math.sin(Math.PI * p) ** 1.2,
+    direction: direction < 0 ? -1 : 1,
+    active: p > 0 && p < 1,
+  };
+}
+
 /** Fade near viewport edges so streaks never pile into columns. */
 function edgeFade(x, y, width, height) {
   const fx = clamp(Math.min(x, width - x) / (width * 0.14), 0, 1);
@@ -166,12 +198,39 @@ export function projectParticle(pt, width, height, velocity, pointerX = 0, point
   let dx = pt.init ? (x - pt.px) * stretch : 0;
   let dy = pt.init ? (y - pt.py) * stretch : 0;
   if (!Number.isFinite(dx) || !Number.isFinite(dy)) { dx = 0; dy = 0; }
-  const maxTrail = trailCapPx(width, height);
+  // Directional motion blur, only while a layer transition runs
+  // (options.blur from transitionBlur). Streak is radial from the
+  // viewport centre: dive = head rushing outward, tail toward
+  // centre; surface = exact reverse. Length scales with envelope
+  // intensity, nearness and distance from centre (centre particles
+  // barely streak, edge particles sweep past) — even, no clusters.
+  const blur = options.blur;
+  let blurLength = 0;
+  let radialX = 0; let radialY = 0;
+  if (blur && blur.intensity > 0.01 && pt.init) {
+    const rx = x - width / 2;
+    const ry = y - height / 2;
+    const dist = Math.hypot(rx, ry);
+    if (dist > 1) {
+      radialX = rx / dist; radialY = ry / dist;
+      const radialFactor = 0.35 + 0.65 * clamp(dist / (Math.min(width, height) * 0.55), 0, 1);
+      blurLength = blur.intensity * transitionTrailCapPx(width, height)
+        * (0.55 + 0.45 * depth) * radialFactor;
+      dx += radialX * blur.direction * blurLength;
+      dy += radialY * blur.direction * blurLength;
+    }
+  }
+  const maxTrail = blurLength > 0
+    ? transitionTrailCapPx(width, height)
+    : trailCapPx(width, height);
   const len = Math.hypot(dx, dy);
   if (len > maxTrail) { const k2 = (maxTrail / len) * 0.999999; dx *= k2; dy *= k2; }
   return {
     x, y, x2: x - dx, y2: y - dy,
     trailLength: Math.hypot(dx, dy),
+    blurLength,
+    // Signed radial alignment of the streak: + dive/outward, - surface.
+    radialStreak: dx * radialX + dy * radialY,
     // Radius capped so near-camera particles stay dots, not wedges;
     // desktop profile scales the cap up, cursor proximity swells a touch.
     r: Math.min(1.7 * profile.radiusScale,

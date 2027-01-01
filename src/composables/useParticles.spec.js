@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { burstVelocity, clampFrameScale, createParticles, decayVelocity, IDLE_RUSH, MAX_TRAIL_PX, MAX_VELOCITY, particleMotion, particleProfile, POINTER_MAX_PUSH_PX, projectParticle, resetParticleTrails, stepParticles, trailCapPx } from './useParticles.js';
+import { burstVelocity, clampFrameScale, createParticles, decayVelocity, IDLE_RUSH, MAX_TRAIL_PX, MAX_VELOCITY, particleMotion, particleProfile, POINTER_MAX_PUSH_PX, projectParticle, resetParticleTrails, stepParticles, trailCapPx, transitionBlur, transitionTrailCapPx, MAX_TRANSITION_TRAIL_PX } from './useParticles.js';
 
 describe('createParticles', () => {
   it('creates artifact-shaped particles', () => {
@@ -146,5 +146,42 @@ describe('desktop prominence + cursor tracking', () => {
     const shift = (q) => projectParticle(q, 1440, 900, 0, 1, 0).x
       - projectParticle(q, 1440, 900, 0, 0, 0).x;
     expect(shift(nearPt)).toBeGreaterThan(shift(farPt));
+  });
+});
+
+describe('directional transition motion blur', () => {
+  const pt = { x: 0.8, y: 0.3, z: 0.25, s: 1.4, accent: true, px: 0, py: 0, init: true };
+  const proj = (blur) => {
+    const base = projectParticle({ ...pt, init: false }, 390, 844, 0);
+    return projectParticle({ ...pt, px: base.x, py: base.y }, 390, 844, 0, 0, 0, undefined, { blur });
+  };
+  it('envelope is 0 at both ends, peaks mid-transition', () => {
+    expect(transitionBlur(0, 1).intensity).toBe(0);
+    expect(transitionBlur(1, 1).intensity).toBeCloseTo(0);
+    expect(transitionBlur(0.5, 1).intensity).toBeGreaterThan(0.95);
+    expect(transitionBlur(0.5, -1).direction).toBe(-1);
+    expect(transitionBlur(2, 1).active).toBe(false);
+  });
+  it('dive streaks radially outward well past rest cap, capped at transition cap', () => {
+    const p = proj(transitionBlur(0.5, 1));
+    expect(p.trailLength).toBeGreaterThan(18);
+    expect(p.trailLength).toBeLessThanOrEqual(transitionTrailCapPx(390, 844));
+    expect(p.trailLength).toBeLessThanOrEqual(MAX_TRANSITION_TRAIL_PX);
+    expect(p.radialStreak).toBeGreaterThan(10); // tail toward centre
+    const rest = proj(null);
+    expect(rest.trailLength).toBeLessThanOrEqual(18);
+  });
+  it('surface streaks inward: exact reverse sign', () => {
+    const p = proj(transitionBlur(0.5, -1));
+    expect(p.trailLength).toBeGreaterThan(18);
+    expect(p.radialStreak).toBeLessThan(-10); // tail outward, head inward
+  });
+  it('centre particles barely streak; no blur without init (restore-safe)', () => {
+    const cBase = projectParticle({ x: 0.02, y: 0.02, z: 0.9, s: 1.4, accent: true, px: 0, py: 0, init: false }, 390, 844, 0);
+    const centre = { x: 0.02, y: 0.02, z: 0.9, s: 1.4, accent: true, px: cBase.x, py: cBase.y, init: true };
+    expect(projectParticle(centre, 390, 844, 0, 0, 0, undefined,
+      { blur: transitionBlur(0.5, 1) }).trailLength).toBeLessThan(12);
+    expect(projectParticle({ ...pt, init: false }, 390, 844, 0, 0, 0, undefined,
+      { blur: transitionBlur(0.5, 1) }).blurLength).toBe(0);
   });
 });

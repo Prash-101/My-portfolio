@@ -381,13 +381,17 @@ test('particles never elongate across resize, minimize/restore, or ascent', asyn
   const canvas = page.locator('[data-testid="particle-canvas"]');
   const trailStats = () => canvas.evaluate((el) => ({
     cap: Number(el.dataset.trailCapPx),
+    transitionCap: Number(el.dataset.transitionTrailCapPx),
     max: Number(el.dataset.maxTrailPx),
+    current: Number(el.dataset.currentTrailMaxPx),
+    blur: Number(el.dataset.blurIntensity),
   }));
   const expectCapped = async () => {
-    const { cap, max } = await trailStats();
+    const { cap, transitionCap, max } = await trailStats();
     expect(cap).toBeGreaterThan(0);
-    expect(cap).toBeLessThanOrEqual(18);
-    expect(max).toBeLessThanOrEqual(cap);
+    expect(cap).toBeLessThanOrEqual(18); // rest cap unchanged
+    expect(transitionCap).toBeLessThanOrEqual(56); // blur only mid-transition
+    expect(max).toBeLessThanOrEqual(transitionCap);
   };
 
   // Burst, then simulate minimize -> restore (visibility toggle).
@@ -407,6 +411,9 @@ test('particles never elongate across resize, minimize/restore, or ascent', asyn
   });
   await page.waitForTimeout(400);
   await expectCapped();
+  const restored = await trailStats();
+  expect(restored.blur).toBe(0); // restore cancels transition blur
+  expect(restored.current).toBeLessThanOrEqual(18);
 
   // Mobile URL-bar style resizes + orientation flip, mid-burst.
   const { width, height } = page.viewportSize();
@@ -550,4 +557,68 @@ test('layer transitions are mirror-symmetric: dive zooms in, surface settles bac
   expect(Math.min(...surfaceFrames.map((f) => f.hero))).toBeGreaterThanOrEqual(0.99);
   expect(Math.min(...surfaceFrames.map((f) => f.about))).toBeLessThan(0.85);
   await expect(page.locator('[data-layer="about"]')).toHaveClass(/is-below/);
+});
+
+test('layer transitions give directional particle motion blur', async ({ page }) => {
+  const canvas = page.locator('[data-testid="particle-canvas"]');
+  const stats = () => canvas.evaluate((el) => ({
+    current: Number(el.dataset.currentTrailMaxPx),
+    blur: Number(el.dataset.blurIntensity),
+    dir: Number(el.dataset.blurDirection),
+    transitionCap: Number(el.dataset.transitionTrailCapPx),
+  }));
+  // Poll through the transition: headless rAF can stall mid-dive,
+  // so assert on the peak observed, not one instant.
+  const peakDuring = async (ms) => {
+    // In-page sampler: polling from Node misses short streak frames.
+    await page.evaluate(() => {
+      const el = document.querySelector('[data-testid="particle-canvas"]');
+      window.__peak = { current: 0, dir: 0, transitionCap: 56 };
+      window.__peakIv = setInterval(() => {
+        // maxTrailPx is cumulative, so a one-frame streak peak
+        // cannot be missed between samples.
+        const cur = Math.max(Number(el.dataset.currentTrailMaxPx),
+          Number(el.dataset.maxTrailPx));
+        if (cur > window.__peak.current) window.__peak.current = cur;
+        if (Number(el.dataset.blurIntensity) > 0.2) {
+          window.__peak.dir = Number(el.dataset.blurDirection);
+        }
+        window.__peak.transitionCap = Number(el.dataset.transitionTrailCapPx);
+      }, 16);
+    });
+    await page.waitForTimeout(ms);
+    return page.evaluate(() => { clearInterval(window.__peakIv); return window.__peak; });
+  };
+  await page.waitForTimeout(900); // past restore suppression, at rest
+  expect((await stats()).current).toBeLessThanOrEqual(18);
+  let divePromise = peakDuring(900);
+  await page.mouse.wheel(0, 600); // dive: streak outward
+  let dive = await divePromise;
+  if (dive.current <= 18) { // parallel-load frame stall: retry once
+    await page.waitForTimeout(SETTLE_MS);
+    await page.mouse.wheel(0, -600);
+    await page.waitForTimeout(SETTLE_MS);
+    divePromise = peakDuring(900);
+    await page.mouse.wheel(0, 600);
+    dive = await divePromise;
+  }
+  expect(dive.dir).toBe(1);
+  expect(dive.current).toBeGreaterThan(18);
+  expect(dive.current).toBeLessThanOrEqual(dive.transitionCap);
+  await page.waitForTimeout(SETTLE_MS);
+  expect((await stats()).current).toBeLessThanOrEqual(18); // dots at rest
+  let surfacePromise = peakDuring(900);
+  await page.mouse.wheel(0, -600); // surface: streak inward (reverse)
+  let surface = await surfacePromise;
+  if (surface.current <= 18) {
+    await page.waitForTimeout(SETTLE_MS);
+    await page.mouse.wheel(0, 600);
+    await page.waitForTimeout(SETTLE_MS);
+    surfacePromise = peakDuring(900);
+    await page.mouse.wheel(0, -600);
+    surface = await surfacePromise;
+  }
+  expect(surface.dir).toBe(-1);
+  expect(surface.current).toBeGreaterThan(18);
+  expect(surface.current).toBeLessThanOrEqual(surface.transitionCap);
 });
