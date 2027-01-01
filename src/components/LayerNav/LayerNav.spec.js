@@ -12,9 +12,9 @@ const layers = [
 ];
 
 describe('LayerNav', () => {
-  it('renders one labelled dot per layer, current highlighted', () => {
+  it('renders one labelled line per layer, current highlighted', () => {
     const wrapper = mount(LayerNav, { props: { layers, current: 2 } });
-    const dots = wrapper.findAll('.layer-nav__dot');
+    const dots = wrapper.findAll('.layer-nav__item');
     expect(dots).toHaveLength(6);
     expect(dots.map((d) => d.attributes('aria-label'))).toEqual([
       'Go to Surface layer',
@@ -32,7 +32,23 @@ describe('LayerNav', () => {
 
   it('emits go with the target index on click', async () => {
     const wrapper = mount(LayerNav, { props: { layers, current: 0 } });
-    await wrapper.findAll('.layer-nav__dot')[5].trigger('click');
+    await wrapper.findAll('.layer-nav__item')[5].trigger('click');
     expect(wrapper.emitted('go')).toEqual([[5]]);
+  });
+});
+
+describe('LayerNav distance tiers', () => {
+  it('sizes lines by distance from current layer', () => {
+    const wrapper = mount(LayerNav, { props: { layers, current: 2 } });
+    const items = wrapper.findAll('.layer-nav__item');
+    expect(items.map((i) => i.attributes('data-distance')))
+      .toEqual(['2', '1', '0', '1', '2', '3']);
+    expect(items[2].classes()).toContain('is-tier-0');
+    expect(items[1].classes()).toContain('is-tier-1');
+    expect(items[3].classes()).toContain('is-tier-1');
+    expect(items[5].classes()).toContain('is-tier-3');
+    // Line indicator, not a dot.
+    expect(wrapper.findAll('.layer-nav__line')).toHaveLength(6);
+    expect(wrapper.find('.layer-nav__pip').exists()).toBe(false);
   });
 });

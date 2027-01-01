@@ -657,7 +657,7 @@ test('swim motion: dive denser/bigger, surface thinner, canvas behind content', 
 test('right-hand layer nav travels through layers, Work stack respected', async ({ page }) => {
   const nav = page.getByTestId('layer-nav');
   await expect(nav).toBeVisible();
-  const dots = nav.locator('.layer-nav__dot');
+  const dots = nav.locator('.layer-nav__item');
   await expect(dots).toHaveCount(6);
   // Rail sits at the right edge, vertically centred.
   const vw = page.viewportSize().width;
@@ -665,7 +665,20 @@ test('right-hand layer nav travels through layers, Work stack respected', async 
   const navBox = await nav.boundingBox();
   expect(navBox.x + navBox.width).toBeGreaterThan(vw - 24);
   expect(Math.abs(navBox.y + navBox.height / 2 - vh / 2)).toBeLessThan(4);
-  // Current dot highlighted with its label visible.
+  // Line pagination: current longest, neighbour medium, far smallest.
+  const lineWidths = await nav.evaluate((el) => [...el.querySelectorAll('.layer-nav__item')]
+    .map((item) => {
+      const line = item.querySelector('.layer-nav__line');
+      const cs = getComputedStyle(line);
+      return { d: item.dataset.distance, w: line.getBoundingClientRect().width, o: Number(cs.opacity) };
+    }));
+  const byTier = (d) => lineWidths.find((l) => l.d === String(d));
+  expect(byTier(0).w).toBeGreaterThan(byTier(1).w);
+  expect(byTier(1).w).toBeGreaterThan(byTier(2).w);
+  expect(byTier(2).w).toBeGreaterThan(byTier(3).w);
+  expect(byTier(0).o).toBeGreaterThan(byTier(1).o);
+  expect(byTier(1).o).toBeGreaterThan(byTier(3).o);
+  // Current line highlighted with its label visible.
   const surfaceDot = nav.getByRole('button', { name: 'Go to Surface layer' });
   await expect(surfaceDot).toHaveAttribute('aria-current', 'true');
   // 44px touch targets (WCAG); current label shown on desktop,
@@ -705,7 +718,7 @@ test('right-hand layer nav travels through layers, Work stack respected', async 
   await expect.poll(() => currentLayer(page), { timeout: 8000 }).toBe('hero');
   await expect(page.getByTestId('work-deck')).toHaveAttribute('data-index', '0');
 
-  // Keyboard: focus a dot, Enter travels; Space on focused dot too.
+  // Keyboard: focus an item, Enter travels; Space on focused item too.
   await nav.getByRole('button', { name: 'Go to About layer' }).focus();
   await page.keyboard.press('Enter');
   await expect.poll(() => currentLayer(page), { timeout: 5000 }).toBe('about');

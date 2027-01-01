@@ -1,9 +1,11 @@
 @use '../../styles/variables' as *;
 @use '../../styles/mixins' as *;
 
-/* Right-centre dot rail. 44px hit area (WCAG target size), 7px pip, sits
-   in the layer shell's right padding; labels float left of the rail
-   on a translucent pill, current label always visible. */
+/* Right-centre line pagination. 44px hit area (WCAG target size);
+   the indicator is a horizontal line, right-aligned in the rail.
+   Length/opacity step down with distance from the current layer:
+   current longest + accent glow, neighbours medium, rest small
+   and faint. Labels float left of the rail on a translucent pill. */
 .layer-nav {
   position: fixed;
   right: max(10px, env(safe-area-inset-right));
@@ -12,43 +14,24 @@
   z-index: $z-hint;
 
   &__list {
-    position: relative;
     display: flex;
     flex-direction: column;
     gap: 2px;
     margin: 0;
     padding: 0;
     list-style: none;
-
-    /* Hairline spine through the pips, fading at both ends. */
-    &::before {
-      content: '';
-      position: absolute;
-      top: 18px;
-      bottom: 18px;
-      left: 50%;
-      width: 1px;
-      transform: translateX(-50%);
-      background: linear-gradient(
-        to bottom,
-        transparent,
-        $color-line 18%,
-        $color-line 82%,
-        transparent
-      );
-      pointer-events: none;
-    }
   }
 
-  &__dot {
+  &__item {
     position: relative;
-    display: grid;
-    place-items: center;
+    display: flex;
+    align-items: center;
+    justify-content: flex-end;
     width: 44px;
     height: 44px;
-    padding: 0;
+    padding: 0 2px 0 0;
     border: 0;
-    border-radius: 50%;
+    border-radius: $radius-pill;
     background: transparent;
     cursor: pointer;
     -webkit-tap-highlight-color: transparent;
@@ -59,17 +42,44 @@
     }
   }
 
-  &__pip {
-    width: 7px;
-    height: 7px;
-    border-radius: 50%;
-    border: 1px solid $color-line;
-    background: rgba(168, 225, 245, 0.38);
+  &__line {
+    display: block;
+    height: 2px;
+    border-radius: $radius-pill;
+    background: rgba(168, 225, 245, 0.9);
     transition:
-      transform 300ms $dive-easing,
+      width 350ms $dive-easing,
+      height 350ms $dive-easing,
+      opacity 350ms ease,
       background 300ms ease,
-      border-color 300ms ease,
       box-shadow 300ms ease;
+  }
+
+  /* Distance tiers: current biggest, neighbours medium, rest less. */
+  &__item.is-tier-0 &__line {
+    width: 36px;
+    height: 3px;
+    opacity: 1;
+    background: $color-accent;
+    box-shadow:
+      0 0 0 3px $color-accent-soft,
+      0 0 12px $color-accent;
+  }
+
+  &__item.is-tier-1 &__line {
+    width: 24px;
+    height: 2.5px;
+    opacity: 0.75;
+  }
+
+  &__item.is-tier-2 &__line {
+    width: 16px;
+    opacity: 0.45;
+  }
+
+  &__item.is-tier-3 &__line {
+    width: 11px;
+    opacity: 0.28;
   }
 
   &__label {
@@ -96,32 +106,27 @@
       color 250ms ease;
   }
 
-  /* Hover / keyboard focus reveals the label (desktop). */
-  &__dot:hover &__label,
-  &__dot:focus-visible &__label {
+  /* Hover / keyboard focus: label reveals, line grows toward current. */
+  &__item:hover &__label,
+  &__item:focus-visible &__label {
     opacity: 1;
     transform: translate(0, -50%);
   }
 
-  &__dot:hover &__pip {
-    border-color: $color-accent;
-    background: $color-accent-soft;
-    transform: scale(1.35);
-  }
-
-  /* Current layer: larger glowing accent pip, label always shown
-     (this is also the mobile current-label). */
-  &__dot.is-current &__pip {
-    width: 11px;
-    height: 11px;
-    border-color: $color-accent;
+  &__item:hover &__line,
+  &__item:focus-visible &__line {
+    width: 32px;
+    opacity: 1;
     background: $color-accent;
-    box-shadow:
-      0 0 0 4px $color-accent-soft,
-      0 0 14px $color-accent;
   }
 
-  &__dot.is-current &__label {
+  /* Current stays the longest even while hovered/focused. */
+  &__item.is-current:hover &__line,
+  &__item.is-current:focus-visible &__line {
+    width: 36px;
+  }
+
+  &__item.is-current &__label {
     opacity: 1;
     transform: translate(0, -50%);
     color: $color-accent-2;
@@ -134,12 +139,12 @@
        label is hidden here because it overlapped layer content
        (hero name, work card, service cards). The eyebrow already
        names the layer; label still shows on focus. */
-    &__dot.is-current &__label { opacity: 0; }
-    &__dot:focus-visible &__label { opacity: 1; }
+    &__item.is-current &__label { opacity: 0; }
+    &__item:focus-visible &__label { opacity: 1; }
   }
 
   @include reduced-motion {
-    &__pip,
+    &__line,
     &__label {
       transition: none;
     }
