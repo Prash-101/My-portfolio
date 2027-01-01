@@ -324,7 +324,7 @@ onBeforeUnmount(() => {
       :label="layer.label"
       :active="index === dive.layerIndex.value"
       :leaving="index === leavingIndex"
-      :direction="dive.direction.value"
+      :position="Math.sign(index - dive.layerIndex.value)"
     >
       <WorkLayer
         v-if="layer.id === 'work'"

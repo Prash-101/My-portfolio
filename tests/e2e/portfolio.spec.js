@@ -505,3 +505,49 @@ test('desktop particles prominent + track mouse, capped trails', async ({ page }
   const after = await canvas.screenshot();
   expect(before.equals(after)).toBe(false);
 });
+
+test('layer transitions are mirror-symmetric: dive zooms in, surface settles back', async ({ page }) => {
+  // Sample both layers' scale on every frame while acting.
+  const sampleScales = () => page.evaluate(() => new Promise((resolve) => {
+    const scaleOf = (id) => {
+      const t = getComputedStyle(document.querySelector(`[data-layer="${id}"]`)).transform;
+      const m = t.match(/matrix\(([\d.]+)/);
+      return m ? Number(m[1]) : 1;
+    };
+    const frames = [];
+    const started = performance.now();
+    const tick = () => {
+      frames.push({ hero: scaleOf('hero'), about: scaleOf('about') });
+      if (performance.now() - started < 1500) requestAnimationFrame(tick);
+      else resolve(frames);
+    };
+    requestAnimationFrame(tick);
+  }));
+
+  // Idle positions before any move: About waits small in the deep.
+  await expect(page.locator('[data-layer="about"]')).toHaveClass(/is-below/);
+
+  // Dive Hero -> About: About zooms out from centre (.62 -> 1),
+  // Hero rushes past the camera (1 -> 3.1).
+  const diving = sampleScales();
+  await page.getByRole('button', { name: /Dive deeper/ }).click();
+  const diveFrames = await diving;
+  expect(await currentLayer(page)).toBe('about');
+  expect(Math.min(...diveFrames.map((f) => f.about))).toBeLessThan(0.85);
+  expect(Math.max(...diveFrames.map((f) => f.hero))).toBeGreaterThan(1.4);
+  // Hero now sits above (past camera), About is current.
+  await expect(page.locator('[data-layer="hero"]')).toHaveClass(/is-above/);
+  await page.waitForTimeout(SETTLE_MS);
+
+  // Surface About -> Hero: exact reverse. Hero settles back from
+  // large/zoomed-in (>1 -> 1, never dipping below 1), About
+  // shrinks back toward centre (1 -> .62).
+  const surfacing = sampleScales();
+  await page.keyboard.press('ArrowUp');
+  const surfaceFrames = await surfacing;
+  expect(await currentLayer(page)).toBe('hero');
+  expect(Math.max(...surfaceFrames.map((f) => f.hero))).toBeGreaterThan(1.4);
+  expect(Math.min(...surfaceFrames.map((f) => f.hero))).toBeGreaterThanOrEqual(0.99);
+  expect(Math.min(...surfaceFrames.map((f) => f.about))).toBeLessThan(0.85);
+  await expect(page.locator('[data-layer="about"]')).toHaveClass(/is-below/);
+});
