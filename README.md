@@ -3,7 +3,12 @@
 A layer-diving portfolio: scrolling doesn't move a page down, it dives
 **through** stacked layers in Z-space — Hero → About → Selected Work →
 Services → Process → Contact — with particles streaking past the camera
-in motion blur on every dive.
+in motion blur on every dive. The colour sinks with you: cold dark
+navy surface water at the Hero, deepening layer by layer to a
+near-black blue abyss with a bioluminescent cyan accent at Contact
+(per-layer palette in `src/data/depthPalette.js`, interpolated
+smoothly during dive and ascent; case-study cards keep their own
+project palettes).
 
 Built with **Vue 3 (Composition API, `<script setup>`)**, **Vite** and
 **SCSS**. No animation library: the dive is CSS transitions driven by a
@@ -50,7 +55,7 @@ First e2e run only: `npx playwright install chromium` to fetch the browser.
   both). The expanded case-study box and lightbox chain the same way.
 - **Back to the surface ascends.** The Contact button animates up
   through every layer in reverse (Work unstacking included) at
-  250ms/step with particle bursts; any scroll/tap/key interrupts it.
+  350ms/step with particle bursts; any scroll/tap/key interrupts it.
 - **Case studies expand, they don't modal.** Clicking a block grows the
   box itself to fill the viewport; the full V2 process (research with
   personas/competitor snapshot/insights → pain points → ideate with

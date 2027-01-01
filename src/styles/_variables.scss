@@ -5,19 +5,22 @@
  *   @use '../../styles/mixins' as *;
  */
 
-// Palette — dark minimal elegant (near-black charcoal, warm off-white,
-// one restrained champagne accent). Approved portfolio direction.
-$color-bg: #0c0b09;
-$color-panel: #14120e;
-$color-panel-soft: #141210;
-$color-text: #f3ead9;
-$color-muted: #b8ab93;
-$color-faint: #7d7260;
-$color-accent: #d8b978;
-$color-accent-2: #f0d9a4;
-$color-accent-soft: rgba(216, 185, 120, 0.08);
-$color-line: rgba(216, 185, 120, 0.22);
-$color-card: rgba(243, 234, 217, 0.045);
+// Palette — cold deep sea: dark navy surface water sinking to a
+// near-black blue abyss. Values are CSS variables written per layer
+// by App.vue (src/data/depthPalette.js) and interpolated smoothly
+// during the dive via @property (styles/main.scss). Fallbacks are
+// the surface (Hero) stop for anything rendered outside .app.
+$color-bg: var(--sea-bg-edge, #04182b);
+$color-panel: var(--sea-panel, #0b2f4b);
+$color-panel-soft: var(--sea-panel-soft, #103a5a);
+$color-text: var(--sea-text, #eaf6ff);
+$color-muted: var(--sea-muted, #bcd6e8);
+$color-faint: var(--sea-faint, #8ab0c9);
+$color-accent: var(--sea-accent, #4fd8e8);
+$color-accent-2: var(--sea-accent-2, #a8f1f6);
+$color-accent-soft: var(--sea-accent-soft, rgba(79, 216, 232, 0.10));
+$color-line: var(--sea-line, rgba(79, 216, 232, 0.26));
+$color-card: var(--sea-card, rgba(168, 225, 245, 0.055));
 
 // Typography
 $font-display: 'Bricolage Grotesque', system-ui, sans-serif;

@@ -3,5 +3,5 @@
  li{position:relative;border-top:1px solid $color-line;padding:22px 18px 4px 0;display:grid;gap:10px;align-content:start;
   &::before{content:'';position:absolute;top:-5px;left:0;width:9px;height:9px;border-radius:50%;background:$color-accent}}
  p{font-size:13.5px;line-height:1.6}}
-.process-layer__num{font-family:$font-display;font-size:44px;font-weight:800;line-height:1;color:transparent;-webkit-text-stroke:1px rgba(216,185,120,.5)}
+.process-layer__num{font-family:$font-display;font-size:44px;font-weight:800;line-height:1;color:transparent;-webkit-text-stroke:1px $color-accent}
 @include below($bp-mobile){.process-layer__steps{grid-template-columns:repeat(2,1fr);li{border-top:0;padding-top:6px;&::before{display:none}}}.process-layer__num{font-size:32px}}

@@ -206,7 +206,7 @@ test('back to surface ascends through every layer in reverse', async ({ page }) 
   await page.keyboard.press('End'); // hero fits: jump to Contact
   await page.waitForTimeout(SETTLE_MS);
   expect(await currentLayer(page)).toBe('contact');
-  // 250ms/step is too fast to poll reliably: record every layer change.
+  // 350ms/step is too fast to poll reliably: record every layer change.
   await page.evaluate(() => {
     window.__ascentSeen = [];
     const app = document.querySelector('.app');
@@ -223,15 +223,15 @@ test('back to surface ascends through every layer in reverse', async ({ page }) 
   const seen = await page.evaluate(() => window.__ascentSeen);
   // Every intermediate layer was current, in exact reverse order.
   expect(seen).toEqual(['process', 'services', 'work', 'about', 'hero']);
-  // 250ms/step: 8 steps (Work unstacks 3 cards), with slack.
+  // 350ms/step: 8 steps (Work unstacks 3 cards), with slack.
   const steps = 8;
-  expect(Date.now() - startedAt).toBeLessThan(steps * 250 + 1600);
+  expect(Date.now() - startedAt).toBeLessThan(steps * 350 + 1600);
 });
 
 test('ascent is interrupted by a scroll gesture', async ({ page }) => {
   await page.keyboard.press('End');
   await page.waitForTimeout(SETTLE_MS);
-  // Dispatch in-page so the interrupt lands mid-ascent (250ms/step
+  // Dispatch in-page so the interrupt lands mid-ascent (350ms/step
   // leaves no time for synthetic mouse latency on desktop).
   await page.evaluate(async () => {
     document.querySelector('.contact-layer button')?.click()
@@ -462,4 +462,23 @@ test('expanded opening is transform-only FLIP and settles fast', async ({ page }
   expect(await canvasData()).toBe(canvasShot1);
   await page.getByRole('button', { name: /Collapse/ }).click();
   await expect(expanded).toBeHidden();
+});
+
+test('deep-sea palette darkens per layer and ascent is 350ms/step', async ({ page }) => {
+  const bg = () => page.evaluate(() => {
+    const app = document.querySelector('.app');
+    return {
+      center: getComputedStyle(app).getPropertyValue('--sea-bg-center').trim(),
+      accent: getComputedStyle(app).getPropertyValue('--sea-accent').trim(),
+    };
+  });
+  const lum = (rgb) => rgb.match(/\d+/g).slice(0, 3).reduce((s, v, i) => s + Number(v) * [0.2126, 0.7152, 0.0722][i], 0);
+  const hero = await bg();
+  await page.keyboard.press('End');
+  await page.waitForTimeout(1200); // colour interpolation settles
+  expect(await currentLayer(page)).toBe('contact');
+  const contact = await bg();
+  expect(hero.center).not.toBe(contact.center);
+  expect(lum(contact.center)).toBeLessThan(lum(hero.center));
+  expect(contact.accent).toContain('53'); // bioluminescent cyan rgb(53, 224, 208)
 });

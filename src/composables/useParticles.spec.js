@@ -5,7 +5,7 @@ describe('createParticles', () => {
   it('creates artifact-shaped particles', () => {
     const ps = createParticles(50, () => 0.5);
     expect(ps).toHaveLength(50);
-    for (const p of ps) { expect(p.z).toBeGreaterThan(0); expect(p.z).toBeLessThanOrEqual(1); expect(typeof p.gold).toBe('boolean'); }
+    for (const p of ps) { expect(p.z).toBeGreaterThan(0); expect(p.z).toBeLessThanOrEqual(1); expect(typeof p.accent).toBe('boolean'); }
   });
 });
 
@@ -21,7 +21,7 @@ describe('idle floating (user-reported bug)', () => {
     expect(IDLE_RUSH).toBeGreaterThan(0);
   });
   it('recycles particles passing the camera', () => {
-    const ps = [{ x: 0, y: 0, z: 0.021, s: 2, gold: true, px: 0, py: 0, init: true }];
+    const ps = [{ x: 0, y: 0, z: 0.021, s: 2, accent: true, px: 0, py: 0, init: true }];
     stepParticles(ps, 0, () => 0.5);
     expect(ps[0].z).toBeGreaterThan(0.7); // respawn spread, not all at z=1 expect(ps[0].init).toBe(false);
   });
@@ -34,7 +34,7 @@ describe('scroll motion blur', () => {
     expect(particleMotion(1).stretch).toBeCloseTo(2.6); // capped: elegant blur, no shards
   });
   it('trail tail stretches back along path when scrolling', () => {
-    const pt = { x: 0.4, y: 0, z: 0.5, s: 1, gold: true, px: 722, py: 400, init: true };
+    const pt = { x: 0.4, y: 0, z: 0.5, s: 1, accent: true, px: 722, py: 400, init: true };
     const idle = projectParticle(pt, 1000, 800, 0);
     const fast = projectParticle(pt, 1000, 800, 0.05);
     expect(Math.abs(fast.x - fast.x2)).toBeGreaterThan(Math.abs(idle.x - idle.x2) * 2);
@@ -46,18 +46,18 @@ describe('scroll motion blur', () => {
     expect(ps[0].z).toBeGreaterThan(z);
   });
   it('trail length is capped in px even on reversal', () => {
-    const pt = { x: 0.9, y: 0.9, z: 0.1, s: 2, gold: true, px: -2000, py: -2000, init: true };
+    const pt = { x: 0.9, y: 0.9, z: 0.1, s: 2, accent: true, px: -2000, py: -2000, init: true };
     const p = projectParticle(pt, 390, 844, -0.05);
     expect(Math.hypot(p.x - p.x2, p.y - p.y2)).toBeLessThanOrEqual(MAX_TRAIL_PX);
     expect(p.trailLength).toBeLessThanOrEqual(trailCapPx(390, 844));
     expect(p.alpha).toBeLessThanOrEqual(0.55);
     expect(p.r).toBeLessThanOrEqual(2.4);
   });
-  it('gold and cream colours, alpha by depth', () => {
-    const gold = projectParticle({ x: 0, y: 0, z: 0.2, s: 1, gold: true, px: 0, py: 0, init: false }, 1000, 800, 0);
-    const cream = projectParticle({ x: 0, y: 0, z: 0.9, s: 1, gold: false, px: 0, py: 0, init: false }, 1000, 800, 0);
-    expect(gold.color).toBe('216,185,120'); expect(cream.color).toBe('243,234,217');
-    expect(gold.alpha).toBeGreaterThan(cream.alpha);
+  it('cyan and ice colours, alpha by depth', () => {
+    const cyan = projectParticle({ x: 0, y: 0, z: 0.2, s: 1, accent: true, px: 0, py: 0, init: false }, 1000, 800, 0);
+    const ice = projectParticle({ x: 0, y: 0, z: 0.9, s: 1, accent: false, px: 0, py: 0, init: false }, 1000, 800, 0);
+    expect(cyan.color).toBe('110, 225, 240'); expect(ice.color).toBe('225, 248, 255');
+    expect(cyan.alpha).toBeGreaterThan(ice.alpha);
   });
 });
 
@@ -69,7 +69,7 @@ describe('elongation hardening (minimize/restore bug)', () => {
   it('absolute trail cap is <=54px on any viewport', () => {
     for (const [w, h] of [[320, 640], [390, 844], [768, 1024], [1440, 900], [2560, 1440]]) {
       expect(trailCapPx(w, h)).toBeLessThanOrEqual(54);
-      const pt = { x: 1, y: 1, z: 0.03, s: 2.1, gold: true, px: -5000, py: 5000, init: true };
+      const pt = { x: 1, y: 1, z: 0.03, s: 2.1, accent: true, px: -5000, py: 5000, init: true };
       expect(projectParticle(pt, w, h, -1).trailLength).toBeLessThanOrEqual(54);
     }
   });

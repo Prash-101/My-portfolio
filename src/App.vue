@@ -40,6 +40,7 @@ import savoriaHero from '@/assets/projects/savoria.jpg';
 import shoporaHero from '@/assets/projects/shopora.jpg';
 import amoraHero from '@/assets/projects/amora.jpg';
 import { layers } from '@/data/content.js';
+import { depthParticles, depthStyle } from '@/data/depthPalette.js';
 import { useLayerDive } from '@/composables/useLayerDive.js';
 import { useScrollLock } from '@/composables/useScrollLock.js';
 import {
@@ -71,13 +72,16 @@ const layerComponents = {
 };
 
 const showHint = computed(() => !expandedProject.value && dive.layerIndex.value === 0);
+/** Per-layer deep-sea palette as CSS variables (interpolated). */
+const seaStyle = computed(() => depthStyle(dive.layerIndex.value));
+const seaParticles = computed(() => depthParticles(dive.layerIndex.value));
 const leavingIndex = ref(-1);
 let leavingTimer = null;
 function markLeaving(prevIndex, nextIndex) {
   if (prevIndex === nextIndex) return;
   leavingIndex.value = prevIndex;
   clearTimeout(leavingTimer);
-  leavingTimer = setTimeout(() => { leavingIndex.value = -1; }, ascending.value ? 280 : 520);
+  leavingTimer = setTimeout(() => { leavingIndex.value = -1; }, ascending.value ? 380 : 520);
 }
 const hintText = computed(() =>
   'Scroll to dive ↓',
@@ -153,13 +157,13 @@ function stepForce(delta) {
  * Back to the surface: animate up through EVERY layer in reverse
  * (Contact → Process → Services → Work unstacking in reverse → About
  * → Hero), one rush/surface transition + particle burst per step.
- * Paced at 250ms/step (user-requested); layer transitions shorten
+ * Paced at 350ms/step (user-requested); layer transitions shorten
  * during ascent (see .is-ascending) so each layer visibly passes
  * through instead of strobing. Any wheel / swipe / key / tap interrupts it.
  */
 const ascending = ref(false);
 let ascendTimer = null;
-const ASCEND_STEP_MS = 250;
+const ASCEND_STEP_MS = 350;
 function stopAscent() {
   ascending.value = false;
   clearTimeout(ascendTimer);
@@ -310,8 +314,8 @@ onBeforeUnmount(() => {
 </script>
 
 <template>
-  <main class="app" :class="{ 'is-ascending': ascending }" :data-current-layer="dive.currentLayer.value.id">
-    <ParticleCanvas :burst="particleBurst" :direction="dive.direction.value" :paused="Boolean(expandedProject)" />
+  <main class="app" :class="{ 'is-ascending': ascending }" :style="seaStyle" :data-current-layer="dive.currentLayer.value.id">
+    <ParticleCanvas :burst="particleBurst" :direction="dive.direction.value" :paused="Boolean(expandedProject)" :colors="seaParticles" />
 
     <LayerShell
       v-for="(layer, index) in layers"

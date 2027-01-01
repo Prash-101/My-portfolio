@@ -1,6 +1,6 @@
 @use '../../styles/variables' as *;@use '../../styles/mixins' as *;
 .base-button{font-weight:600;color:$color-text;border:1px solid $color-line;background:transparent;transition:border-color .2s,background .2s,opacity .2s;
- &:hover,&:focus-visible{border-color:$color-accent;background:rgba(216,185,120,.08)}
+ &:hover,&:focus-visible{border-color:$color-accent;background:$color-accent-soft}
  &:disabled{opacity:.28}
  &--pill{padding:13px 22px;min-height:48px;border-radius:999px}
  &--icon{width:46px;height:46px;border-radius:50%;@include below($bp-mobile){width:42px;height:42px}}

@@ -25,7 +25,7 @@ export function createParticles(count, random = Math.random) {
     y: random() * 2 - 1,
     z: Math.max(random(), 0.03),
     s: 0.6 + random() * 1.5,
-    gold: random() < 0.55,
+    accent: random() < 0.55,
     px: 0, py: 0, init: false,
   }));
 }
@@ -34,7 +34,7 @@ export function createParticles(count, random = Math.random) {
  * Drop every stored previous position. Call after resize,
  * orientation change, URL-bar show/hide and visibility restore:
  * old coordinates belong to a different viewport, and drawing a
- * trail from them is exactly what produced the long gold shards.
+ * trail from them is exactly what produced the long shards.
  */
 export function resetParticleTrails(particles) {
   for (const pt of particles) { pt.init = false; pt.px = 0; pt.py = 0; }
@@ -99,7 +99,7 @@ export function trailCapPx(width, height) {
 }
 
 /** Project to screen space: head dot, trail tail, radius, alpha. */
-export function projectParticle(pt, width, height, velocity, pointerX = 0, pointerY = 0) {
+export function projectParticle(pt, width, height, velocity, pointerX = 0, pointerY = 0, colors = ['110, 225, 240', '225, 248, 255']) {
   const { stretch } = particleMotion(velocity);
   const cx = width / 2 + pointerX * 26;
   const cy = height / 2 + pointerY * 20;
@@ -119,7 +119,7 @@ export function projectParticle(pt, width, height, velocity, pointerX = 0, point
     r: Math.min(2.4, pt.s * (1.15 - pt.z) * 1.45 + 0.25),
     alpha: Math.min(0.55, Math.max(0.05, (1 - pt.z) * 0.7)) * Math.min(1, pt.z / 0.14),
     stretch,
-    color: pt.gold ? '216,185,120' : '243,234,217',
+    color: pt.accent ? colors[0] : colors[1],
     onScreen: x >= -60 && x <= width + 60 && y >= -60 && y <= height + 60,
   };
 }

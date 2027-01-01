@@ -5,3 +5,30 @@
  */
 @use 'reset';
 @use 'typography';
+
+/* Deep-sea depth colours: registering each variable as a <color>
+   lets the browser interpolate it when App.vue swaps the per-layer
+   palette, so the whole scene sinks surface -> abyss smoothly over
+   the dive instead of snapping. Browsers without @property simply
+   swap instantly (still correct colours). */
+@each $name in bg-center, bg-mid, bg-edge, glow, panel, panel-soft,
+  text, muted, faint, accent, accent-2, line, card, accent-soft {
+  @property --sea-#{$name} {
+    syntax: '<color>';
+    inherits: true;
+    initial-value: transparent;
+  }
+}
+.app {
+  transition:
+    --sea-bg-center 760ms ease, --sea-bg-mid 760ms ease,
+    --sea-bg-edge 760ms ease, --sea-glow 760ms ease,
+    --sea-panel 760ms ease, --sea-panel-soft 760ms ease,
+    --sea-text 760ms ease, --sea-muted 760ms ease,
+    --sea-faint 760ms ease, --sea-accent 760ms ease,
+    --sea-accent-2 760ms ease, --sea-line 760ms ease,
+    --sea-card 760ms ease, --sea-accent-soft 760ms ease;
+}
+@media (prefers-reduced-motion: reduce) {
+  .app { transition: none; }
+}

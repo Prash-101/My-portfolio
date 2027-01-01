@@ -11,5 +11,5 @@ h3{font-size:20px;font-weight:600}
 p{line-height:1.65;color:$color-muted}
 .lede{font-size:clamp(15px,1.7vw,18px);line-height:1.65;max-width:560px;margin-top:16px}
 .eyebrow{@include eyebrow;margin-bottom:14px}
-::selection{background:$color-accent;color:#1a1509}
+::selection{background:$color-accent;color:#03202e}
 :focus-visible{outline:2px solid $color-accent;outline-offset:3px}

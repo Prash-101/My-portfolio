@@ -1,13 +1,19 @@
 @use './styles/variables' as *;
-.app{position:fixed;inset:0;overflow:hidden;
- background:radial-gradient(ellipse 70% 55% at 50% 46%,#211b12,#14110c 48%,#0c0b09);
+.app{position:fixed;inset:0;overflow:hidden;color:$color-text;
+ /* Deep sea: surface light glow above, navy sinking to abyss edge.
+    Stops are per-layer CSS variables interpolated during the dive. */
+ background:
+  radial-gradient(ellipse 80% 50% at 50% -6%,var(--sea-glow),transparent 62%),
+  radial-gradient(ellipse 75% 58% at 50% 44%,var(--sea-bg-center),var(--sea-bg-mid) 52%,var(--sea-bg-edge));
  &::after{content:'';position:absolute;inset:0;z-index:40;pointer-events:none;
-  background:radial-gradient(ellipse at center,transparent 55%,rgba(0,0,0,.55))}}
+  background:radial-gradient(ellipse at center,transparent 52%,rgba(0,2,8,.62))}}
 
-/* Fast ascent (250ms/step): shorten layer transitions so each layer
-   visibly passes through rather than overlapping into a strobe. */
+/* Ascent (350ms/step): shorten layer transitions so each layer
+   visibly passes through rather than overlapping into a strobe.
+   Depth colours keep their 760ms interpolation, so surfacing
+   brightens gradually through every stop. */
 .app.is-ascending .layer-shell{
- transition:opacity 300ms $dive-easing,transform 300ms $dive-easing,filter 300ms $dive-easing,visibility 0s linear 300ms;
+ transition:opacity 380ms $dive-easing,transform 380ms $dive-easing,filter 380ms $dive-easing,visibility 0s linear 380ms;
  &.is-active{transition-delay:0s}}
-/* Ascent unstacks Work at 250ms/step: cards keep pace. */
-.app.is-ascending .case-study-card{transition-duration:300ms}
+/* Ascent unstacks Work at 350ms/step: cards keep pace. */
+.app.is-ascending .case-study-card{transition-duration:380ms}

@@ -3,7 +3,7 @@
  * ParticleCanvas — actively floating field ABOVE the layers
  * (artifact z-index 30, below vignette), pointer-events none.
  *
- * Idle: base drift toward camera, visible gold/cream dots with
+ * Idle: base drift toward camera, visible cyan/ice dots with
  * short trails. Scroll/dive burst: capped velocity stretches
  * trails into motion-blur streaks (halo + core), then decays.
  *
@@ -27,11 +27,23 @@ const props = defineProps({
   /** Pause while a case study is expanded: the field sits behind the
    *  sheet, so drawing it only steals frames from open/scroll. */
   paused: { type: Boolean, default: false },
+  /** [accent, ice] RGB triplets for the current depth; lerped. */
+  colors: { type: Array, default: () => ['110, 225, 240', '225, 248, 255'] },
 });
 const canvasRef = ref(null);
 let ctx = null, particles = [], velocity = 0, rafId = null, running = true;
 let W = 0, H = 0, dpr = 1, pointerX = 0, pointerY = 0, tPointerX = 0, tPointerY = 0;
 let lastTimestamp = null, maxTrailObserved = 0;
+/** Current particle colours, eased toward props.colors each frame
+ *  so sinking/surfacing shifts hue as smoothly as the background. */
+let colorNow = null;
+const parseRgb = (s) => s.split(',').map(Number);
+function easedColors() {
+  const target = props.colors.map(parseRgb);
+  if (!colorNow) colorNow = target.map((c) => [...c]);
+  colorNow = colorNow.map((c, i) => c.map((v, j) => v + (target[i][j] - v) * 0.045));
+  return colorNow.map((c) => c.map(Math.round).join(', '));
+}
 const reducedMotion = typeof window !== 'undefined' &&
   window.matchMedia?.('(prefers-reduced-motion: reduce)').matches;
 
@@ -77,8 +89,9 @@ function draw(dtScale = 1) {
   pointerX += (tPointerX - pointerX) * 0.04;
   pointerY += (tPointerY - pointerY) * 0.04;
   stepParticles(particles, velocity, Math.random, dtScale);
+  const colors = easedColors();
   for (const pt of particles) {
-    const p = projectParticle(pt, W, H, velocity, pointerX, pointerY);
+    const p = projectParticle(pt, W, H, velocity, pointerX, pointerY, colors);
     if (!p.onScreen) { pt.init = false; continue; }
     if (pt.init && p.trailLength > 0.5) {
       if (p.trailLength > maxTrailObserved) {

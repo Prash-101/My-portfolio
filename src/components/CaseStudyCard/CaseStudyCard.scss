@@ -29,7 +29,7 @@
     filter $dive-duration $dive-easing,
     border-color 0.25s;
   @include reduced-motion { transition: none; }
-  &:hover { border-color: rgba(216, 185, 120, 0.45); }
+  &:hover { border-color: color-mix(in srgb, var(--card-accent, #4fd8e8) 55%, transparent); }
 
   /* On top of the deck: full size, the only interactive card. */
   &.is-top { transform: none; filter: none; }
