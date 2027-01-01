@@ -17,6 +17,17 @@ h1{font-size:clamp(52px,10.5vw,118px)}
 .hero-layer__stats{display:flex;flex-wrap:wrap;gap:clamp(18px,4vw,44px);border-top:1px solid $color-line;padding-top:20px;margin-top:34px;
  div{display:grid;gap:4px} dd{order:-1;font-family:$font-display;font-size:clamp(22px,3vw,32px);color:$color-accent-2}
  dt{font-size:12px;color:$color-faint;text-transform:uppercase;letter-spacing:.08em}}
-@include below($bp-mobile){.hero-layer__grid{grid-template-columns:1fr;gap:22px;text-align:left}.hero-layer__photo{order:-1;width:128px;margin:14px 0 0 14px}.hero-layer__stats{margin-top:24px}.lede{font-size:14.5px}}
+/* Mobile only: centre everything down to the Dive button (avatar,
+   eyebrow, name, role, lede, button). Desktop stays left-aligned with
+   the portrait right; the stats row below is untouched. */
+@include below($bp-mobile){
+ .hero-layer__grid{grid-template-columns:1fr;gap:22px;text-align:center;justify-items:center}
+ .hero-layer__grid>div:first-child{width:100%}
+ .eyebrow{text-indent:.32em} /* balance letter-spacing so it reads centred */
+ .hero-layer__role{text-indent:.24em}
+ .lede{font-size:14.5px;margin-inline:auto}
+ .hero-layer__photo{order:-1;width:128px;margin:14px auto 0}
+ .hero-layer__stats{margin-top:24px}
+}
 @media (max-width:380px){h1{font-size:48px}}
 @include reduced-motion{.hero-layer__dive span{animation:none}}
