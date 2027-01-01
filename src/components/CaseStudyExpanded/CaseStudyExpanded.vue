@@ -12,7 +12,7 @@
  * sections mount in stages after the slide, and overscroll
  * containment + App scroll-lock keep the pushed page still.
  */
-import { onBeforeUnmount, onMounted, ref, watch } from 'vue';
+import { computed, onBeforeUnmount, onMounted, ref, watch } from 'vue';
 import BaseButton from '@/components/BaseButton/BaseButton.vue';
 import PersonaCard from '@/components/PersonaCard/PersonaCard.vue';
 import PainPointList from '@/components/PainPointList/PainPointList.vue';
@@ -20,6 +20,7 @@ import FlowSteps from '@/components/FlowSteps/FlowSteps.vue';
 import MasonryGrid from '@/components/MasonryGrid/MasonryGrid.vue';
 import TokenSwatch from '@/components/TokenSwatch/TokenSwatch.vue';
 import Lightbox from '@/components/Lightbox/Lightbox.vue';
+import ParticleCanvas from '@/components/ParticleCanvas/ParticleCanvas.vue';
 import aura from '@/assets/projects/aura.jpg';
 import savoria from '@/assets/projects/savoria.jpg';
 import shopora from '@/assets/projects/shopora.jpg';
@@ -56,6 +57,9 @@ watch(() => props.closing, (c) => {
   if (c) { open.value = false; animating.value = true; }
 });
 const emit = defineEmits(['collapse']);
+/** Panel marine snow tinted with the project palette (accent + soft). */
+const hexRgb = (hex) => [1, 3, 5].map((i) => parseInt(hex.slice(i, i + 2), 16)).join(', ');
+const snowColors = computed(() => [hexRgb(props.project.palette.accent), hexRgb(props.project.palette.soft)]);
 
 /** Hi-fi tile currently enlarged in the lightbox, or null. */
 const enlargedTile = ref(null);
@@ -99,6 +103,9 @@ onBeforeUnmount(() => { clearTimeout(settleTimer); clearTimeout(detailsTimer); w
     tabindex="-1"
     :aria-label="`${project.name} case study`"
   >
+   <!-- Marine snow behind the content, above the page background:
+        gentle floating, capped count, no cursor/streaks. -->
+   <ParticleCanvas variant="panel" :colors="snowColors" />
    <div class="case-study-expanded__scroll" data-scroll-chain>
     <BaseButton class="case-study-expanded__collapse" aria-label="Collapse case study" @click.stop="$emit('collapse')">
       Collapse ✕

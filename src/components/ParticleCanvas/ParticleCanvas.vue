@@ -26,9 +26,14 @@ import {
 const props = defineProps({
   burst: { type: Number, default: 0 },
   direction: { type: Number, default: 1 },
-  /** Pause while a case study is expanded: the field sits behind the
-   *  sheet, so drawing it only steals frames from open/scroll. */
+  /** Pause the backdrop field while a case study is expanded: the
+   *  expanded page runs its own panel-variant field instead. */
   paused: { type: Boolean, default: false },
+  /** 'backdrop' = fixed behind layers. 'panel' = absolute inside the
+   *  expanded case-study page, behind its scroll content: capped
+   *  count, softer alpha, no glow/cursor — gentle floating only,
+   *  so panel scrolling stays smooth and text stays readable. */
+  variant: { type: String, default: 'backdrop' },
   /** [accent, ice] RGB triplets for the current depth; lerped. */
   colors: { type: Array, default: () => ['110, 225, 240', '225, 248, 255'] },
 });
@@ -84,13 +89,26 @@ function publishTrailStats() {
   canvas.dataset.particleCount = String(particles.length);
 }
 
+function effectiveProfile(width) {
+  const base = particleProfile(width);
+  if (props.variant !== 'panel') return base;
+  return {
+    ...base,
+    count: Math.min(base.count, width >= 1024 ? 120 : 70),
+    alphaScale: base.alphaScale * 0.65,
+    alphaCap: base.alphaCap * 0.6,
+    glow: 0,
+    dotScale: base.dotScale * 0.9,
+  };
+}
+
 function resize() {
   const canvas = canvasRef.value; if (!canvas || !ctx) return;
   const nextW = Math.round(window.innerWidth);
   const nextH = Math.round(window.innerHeight);
   const nextDpr = Math.min(1.6, window.devicePixelRatio || 1);
   if (nextW === W && nextH === H && nextDpr === dpr && particles.length) return;
-  const countChanged = particleProfile(nextW).count !== particles.length;
+  const countChanged = effectiveProfile(nextW).count !== particles.length;
   W = nextW; H = nextH; dpr = nextDpr;
   canvas.width = Math.round(W * dpr); canvas.height = Math.round(H * dpr);
   canvas.style.width = `${W}px`; canvas.style.height = `${H}px`;
@@ -98,7 +116,7 @@ function resize() {
   // Keep the same particles across URL-bar resizes (positions are
   // normalized -1..1, so they renormalize to the new viewport for
   // free); only re-seed when crossing the mobile/desktop count.
-  if (countChanged || !particles.length) particles = createParticles(particleProfile(W).count);
+  if (countChanged || !particles.length) particles = createParticles(effectiveProfile(W).count);
   resetField();
 }
 
@@ -110,7 +128,7 @@ function draw(dtScale = 1) {
   cursorX += (tCursorX - cursorX) * 0.14;
   cursorY += (tCursorY - cursorY) * 0.14;
   cursorStrength += (tCursorStrength - cursorStrength) * 0.07;
-  const profile = particleProfile(W);
+  const profile = effectiveProfile(W);
   const canvas = canvasRef.value;
   if (canvas) {
     canvas.dataset.pointerX = pointerX.toFixed(2);
@@ -183,6 +201,7 @@ const finePointer = typeof window !== 'undefined' &&
   window.matchMedia?.('(pointer: fine)').matches;
 function onPointerMove(e) {
   // Desktop mouse only: touch behaviour stays exactly as before.
+  if (props.variant === 'panel') return; // panel snow just floats
   if (!W || !H || e.pointerType !== 'mouse' || !finePointer || reducedMotion) return;
   tPointerX = (e.clientX / W - 0.5) * 2;
   tPointerY = (e.clientY / H - 0.5) * 2;
@@ -243,6 +262,12 @@ onBeforeUnmount(() => {
 });
 </script>
 <template>
-  <canvas ref="canvasRef" class="particle-canvas" aria-hidden="true" data-testid="particle-canvas" />
+  <canvas
+    ref="canvasRef" class="particle-canvas"
+    :class="{ 'particle-canvas--panel': variant === 'panel' }"
+    aria-hidden="true"
+    :data-testid="variant === 'panel' ? 'panel-particle-canvas' : 'particle-canvas'"
+    :data-variant="variant"
+  />
 </template>
 <style scoped lang="scss" src="./ParticleCanvas.scss"></style>

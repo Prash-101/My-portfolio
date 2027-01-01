@@ -8,3 +8,10 @@
   z-index: $z-particles;
   pointer-events: none;
 }
+
+/* Inside the expanded case-study page: absolute, behind the scroll
+   content (which sits at z-index 1), above the page background. */
+.particle-canvas--panel {
+  position: absolute;
+  z-index: 0;
+}

@@ -327,6 +327,40 @@ test('particles float at rest and swim on scroll', async ({ page }) => {
   expect(await currentLayer(page)).toBe('about');
 });
 
+test('expanded case study has subtle particles behind its content', async ({ page }) => {
+  await dive(page); await dive(page);
+  await page.getByRole('button', { name: 'Read Aura case study' }).click();
+  const expanded = page.locator('[data-expanded="aura"]');
+  await expect(expanded).toHaveClass(/is-open/);
+  await page.waitForTimeout(800);
+  const snow = expanded.locator('[data-testid="panel-particle-canvas"]');
+  await expect(snow).toBeVisible();
+  // Behind the scroll content, above the page background.
+  const z = await snow.evaluate((el) => ({
+    canvas: getComputedStyle(el).zIndex,
+    scroll: getComputedStyle(el.parentElement.querySelector('.case-study-expanded__scroll')).zIndex,
+    position: getComputedStyle(el).position,
+  }));
+  expect(z.position).toBe('absolute');
+  expect(Number(z.canvas)).toBeLessThan(Number(z.scroll));
+  // Capped count for scroll performance; dots are actually drawn.
+  const count = Number(await snow.getAttribute('data-particle-count'));
+  expect(count).toBeGreaterThan(0);
+  expect(count).toBeLessThanOrEqual(120);
+  const visible = Number(await snow.getAttribute('data-visible-count'));
+  expect(visible).toBeGreaterThan(5);
+  // Gentle floating: pixels move over time, trails stay tiny (no streaks).
+  const shot1 = await snow.screenshot();
+  await page.waitForTimeout(700);
+  const shot2 = await snow.screenshot();
+  expect(shot1.equals(shot2)).toBe(false);
+  expect(Number(await snow.getAttribute('data-max-trail-px'))).toBeLessThanOrEqual(18);
+  // Content still readable/interactive above the snow.
+  await expect(expanded.getByText('01 · Research')).toBeVisible();
+  await page.getByRole('button', { name: /Collapse/ }).click();
+  await expect(expanded).toBeHidden({ timeout: 1500 });
+});
+
 test('expand pushes page in from right, Work pushed left, collapse reverses', async ({ page }) => {
   await dive(page); await dive(page);
   const card = page.locator('[data-project="aura"]');

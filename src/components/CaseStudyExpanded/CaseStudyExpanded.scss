@@ -39,6 +39,8 @@
      inside the full page. Scrolling unlocks once open; overscroll
      containment keeps the pushed background page still. */
   &__scroll {
+    position: relative;
+    z-index: 1; /* above the panel particle canvas (z 0) */
     height: 100%;
     width: min(1040px, 100%);
     margin-inline: auto;
