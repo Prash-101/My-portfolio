@@ -26,7 +26,7 @@ jobs:
       - run: npm ci
       - run: npm run build
         env:
-          VITE_BASE: /My-protfolio/
+          VITE_BASE: /My-portfolio/
       - uses: actions/upload-pages-artifact@v3
         with:
           path: dist
