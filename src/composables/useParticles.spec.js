@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { burstVelocity, clampFrameScale, createParticles, decayVelocity, IDLE_RUSH, MAX_TRAIL_PX, MAX_VELOCITY, particleMotion, projectParticle, resetParticleTrails, stepParticles, trailCapPx } from './useParticles.js';
+import { burstVelocity, clampFrameScale, createParticles, decayVelocity, IDLE_RUSH, MAX_TRAIL_PX, MAX_VELOCITY, particleMotion, particleProfile, POINTER_MAX_PUSH_PX, projectParticle, resetParticleTrails, stepParticles, trailCapPx } from './useParticles.js';
 
 describe('createParticles', () => {
   it('creates artifact-shaped particles', () => {
@@ -102,5 +102,49 @@ describe('elongation hardening (minimize/restore bug)', () => {
     for (let i = 0; i < 20; i += 1) v = burstVelocity(v, -1);
     expect(v).toBeGreaterThanOrEqual(-MAX_VELOCITY);
     expect(burstVelocity(Number.NaN, 1)).toBeGreaterThan(0);
+  });
+});
+
+describe('desktop prominence + cursor tracking', () => {
+  const pt = { x: 0.2, y: 0.1, z: 0.35, s: 1.4, accent: true, px: 0, py: 0, init: false };
+  it('desktop profile is more prominent, mobile unchanged', () => {
+    expect(particleProfile(1440).count).toBeGreaterThan(particleProfile(390).count * 2.5);
+    expect(particleProfile(390)).toEqual({ count: 60, radiusScale: 1, alphaScale: 1, alphaCap: 0.34, glow: 0, dotScale: 0.62 });
+    const mobile = projectParticle(pt, 390, 844, 0);
+    const desktop = projectParticle(pt, 1440, 900, 0, 0, 0, undefined, { profile: particleProfile(1440) });
+    expect(desktop.alpha).toBeGreaterThan(mobile.alpha * 1.6);
+    expect(desktop.r).toBeGreaterThan(mobile.r * 1.4);
+    expect(mobile.alpha).toBeLessThanOrEqual(0.34);
+  });
+  it('cursor field pushes particles away, brightens near, capped push', () => {
+    const base = projectParticle(pt, 1440, 900, 0, 0, 0, undefined, { profile: particleProfile(1440) });
+    const near = projectParticle(pt, 1440, 900, 0, 0, 0, undefined, {
+      profile: particleProfile(1440),
+      pointer: { x: base.x - 40, y: base.y, strength: 1 },
+    });
+    expect(near.x).toBeGreaterThan(base.x); // repelled right, away from cursor
+    expect(near.x - base.x).toBeLessThanOrEqual(POINTER_MAX_PUSH_PX);
+    expect(near.alpha).toBeGreaterThan(base.alpha);
+    expect(near.pointerGlow).toBeGreaterThan(0);
+    const far = projectParticle(pt, 1440, 900, 0, 0, 0, undefined, {
+      profile: particleProfile(1440),
+      pointer: { x: 0, y: 0, strength: 1 },
+    });
+    expect(far.pointerGlow).toBe(0);
+  });
+  it('trail stays capped even when cursor jumps across the screen', () => {
+    const jumped = { ...pt, px: -3000, py: 3000, init: true };
+    const p = projectParticle(jumped, 1440, 900, MAX_VELOCITY, 1, 1, undefined, {
+      profile: particleProfile(1440),
+      pointer: { x: 720, y: 450, strength: 1 },
+    });
+    expect(p.trailLength).toBeLessThanOrEqual(18);
+  });
+  it('depth parallax: near particles shift more with pointer than far', () => {
+    const nearPt = { ...pt, z: 0.15 };
+    const farPt = { ...pt, z: 0.9 };
+    const shift = (q) => projectParticle(q, 1440, 900, 0, 1, 0).x
+      - projectParticle(q, 1440, 900, 0, 0, 0).x;
+    expect(shift(nearPt)).toBeGreaterThan(shift(farPt));
   });
 });

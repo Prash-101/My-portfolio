@@ -96,6 +96,25 @@ export function stepParticles(particles, velocity, random = Math.random, dtScale
   return { rush, stretch, dir };
 }
 
+/**
+ * Prominence by viewport. Desktop marine snow was too faint to see
+ * (user report): more, larger, brighter dots there. Mobile keeps
+ * the exact tuned values — appearance there must not regress.
+ */
+export function particleProfile(width) {
+  if (width >= 1024) {
+    return { count: 190, radiusScale: 1.6, alphaScale: 2.0, alphaCap: 0.62, glow: 0.16, dotScale: 0.88 };
+  }
+  if (width >= 640) {
+    return { count: 140, radiusScale: 1.3, alphaScale: 1.5, alphaCap: 0.5, glow: 0.1, dotScale: 0.78 };
+  }
+  return { count: 60, radiusScale: 1, alphaScale: 1, alphaCap: 0.34, glow: 0, dotScale: 0.62 };
+}
+
+/** Cursor field radius / max push in px (desktop pointer only). */
+export const POINTER_RADIUS_PX = 190;
+export const POINTER_MAX_PUSH_PX = 30;
+
 /** Absolute trail cap for a viewport: <=18px, smaller on tiny screens. */
 export function trailCapPx(width, height) {
   return Math.min(MAX_TRAIL_PX, Math.max(10, Math.min(width, height) * 0.045));
@@ -108,14 +127,42 @@ function edgeFade(x, y, width, height) {
   return 0.25 + 0.75 * Math.min(fx, fy);
 }
 
-/** Project to screen space: head dot, trail tail, radius, alpha. */
-export function projectParticle(pt, width, height, velocity, pointerX = 0, pointerY = 0, colors = ['110, 225, 240', '225, 248, 255']) {
+/**
+ * Project to screen space: head dot, trail tail, radius, alpha.
+ * `options.profile` scales prominence (desktop brighter/bigger);
+ * `options.pointer` = { x, y, strength } in px adds a gentle
+ * repulsion + brightening field around the cursor. Defaults keep
+ * the original mobile look exactly.
+ */
+export function projectParticle(pt, width, height, velocity, pointerX = 0, pointerY = 0, colors = ['110, 225, 240', '225, 248, 255'], options = {}) {
   const { stretch } = particleMotion(velocity);
-  const cx = width / 2 + pointerX * 26;
-  const cy = height / 2 + pointerY * 20;
+  const profile = options.profile ?? particleProfile(0);
+  const depth = 1 - clamp(pt.z, 0, 1); // near particles react most
+  // Depth parallax: near snow shifts more with the cursor than far.
+  const parallax = options.parallax ?? 1;
+  const cx = width / 2 + pointerX * (14 + 34 * depth) * parallax;
+  const cy = height / 2 + pointerY * (10 + 26 * depth) * parallax;
   const k = 0.55 / Math.max(pt.z, 0.03);
-  const x = cx + pt.x * k * width * 0.52;
-  const y = cy + pt.y * k * height * 0.52;
+  let x = cx + pt.x * k * width * 0.52;
+  let y = cy + pt.y * k * height * 0.52;
+  // Cursor field: smooth quadratic falloff push away + glow boost.
+  let pointerGlow = 0;
+  const pointer = options.pointer;
+  if (pointer && pointer.strength > 0.01) {
+    const dxp = x - pointer.x;
+    const dyp = y - pointer.y;
+    const dist = Math.hypot(dxp, dyp);
+    if (dist < POINTER_RADIUS_PX) {
+      const falloff = (1 - dist / POINTER_RADIUS_PX) ** 2;
+      const push = Math.min(POINTER_MAX_PUSH_PX,
+        falloff * POINTER_MAX_PUSH_PX * pointer.strength * (0.45 + depth));
+      const ux = dist > 0.001 ? dxp / dist : 1;
+      const uy = dist > 0.001 ? dyp / dist : 0;
+      x += ux * push;
+      y += uy * push;
+      pointerGlow = falloff * pointer.strength;
+    }
+  }
   let dx = pt.init ? (x - pt.px) * stretch : 0;
   let dy = pt.init ? (y - pt.py) * stretch : 0;
   if (!Number.isFinite(dx) || !Number.isFinite(dy)) { dx = 0; dy = 0; }
@@ -125,9 +172,14 @@ export function projectParticle(pt, width, height, velocity, pointerX = 0, point
   return {
     x, y, x2: x - dx, y2: y - dy,
     trailLength: Math.hypot(dx, dy),
-    // Radius capped so near-camera particles stay dots, not wedges.
-    r: Math.min(1.7, pt.s * (1.15 - pt.z) * 1.05 + 0.2),
-    alpha: Math.min(0.34, Math.max(0.04, (1 - pt.z) * 0.45)) * Math.min(1, pt.z / 0.14) * edgeFade(x, y, width, height),
+    // Radius capped so near-camera particles stay dots, not wedges;
+    // desktop profile scales the cap up, cursor proximity swells a touch.
+    r: Math.min(1.7 * profile.radiusScale,
+      (pt.s * (1.15 - pt.z) * 1.05 + 0.2) * profile.radiusScale * (1 + pointerGlow * 0.35)),
+    alpha: Math.min(profile.alphaCap + pointerGlow * 0.25,
+      Math.max(0.04, (1 - pt.z) * 0.45) * profile.alphaScale + pointerGlow * 0.3)
+      * Math.min(1, pt.z / 0.14) * edgeFade(x, y, width, height),
+    pointerGlow,
     stretch,
     color: pt.accent ? colors[0] : colors[1],
     onScreen: x >= -60 && x <= width + 60 && y >= -60 && y <= height + 60,

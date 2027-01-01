@@ -482,3 +482,26 @@ test('deep-sea palette darkens per layer and ascent is 350ms/step', async ({ pag
   expect(lum(contact.center)).toBeLessThan(lum(hero.center));
   expect(contact.accent).toContain('53'); // bioluminescent cyan rgb(53, 224, 208)
 });
+
+test('desktop particles prominent + track mouse, capped trails', async ({ page }) => {
+  test.skip(page.viewportSize().width < 1024, 'desktop pointer field');
+  const canvas = page.locator('[data-testid="particle-canvas"]');
+  await page.waitForTimeout(900); // past restore suppression
+  const count = await canvas.evaluate((el) => Number(el.dataset.particleCount));
+  expect(count).toBeGreaterThanOrEqual(180);
+  const before = await canvas.screenshot();
+  await page.mouse.move(200, 200);
+  await page.waitForTimeout(250);
+  await page.mouse.move(page.viewportSize().width - 200, 300, { steps: 24 });
+  await page.waitForTimeout(500);
+  const state = await canvas.evaluate((el) => ({
+    px: Number(el.dataset.pointerX), strength: Number(el.dataset.pointerStrength),
+    cap: Number(el.dataset.trailCapPx), max: Number(el.dataset.maxTrailPx),
+  }));
+  expect(state.px).toBeGreaterThan(0.4); // smoothed parallax followed cursor right
+  expect(state.strength).toBeGreaterThan(0.5);
+  expect(state.max).toBeLessThanOrEqual(state.cap);
+  expect(state.cap).toBeLessThanOrEqual(18);
+  const after = await canvas.screenshot();
+  expect(before.equals(after)).toBe(false);
+});

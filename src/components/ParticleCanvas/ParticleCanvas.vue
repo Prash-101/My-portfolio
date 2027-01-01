@@ -18,7 +18,7 @@
 import { onBeforeUnmount, onMounted, ref, watch } from 'vue';
 import {
   burstVelocity, clampFrameScale, createParticles, decayVelocity,
-  projectParticle, resetParticleTrails, stepParticles, trailCapPx,
+  particleProfile, projectParticle, resetParticleTrails, stepParticles, trailCapPx,
 } from '@/composables/useParticles.js';
 
 const props = defineProps({
@@ -33,6 +33,10 @@ const props = defineProps({
 const canvasRef = ref(null);
 let ctx = null, particles = [], velocity = 0, rafId = null, running = true;
 let W = 0, H = 0, dpr = 1, pointerX = 0, pointerY = 0, tPointerX = 0, tPointerY = 0;
+// Cursor field (desktop mouse only): smoothed px position + strength
+// that eases in on move and out when the pointer leaves the window.
+let cursorX = -9999, cursorY = -9999, tCursorX = -9999, tCursorY = -9999;
+let cursorStrength = 0, tCursorStrength = 0;
 let lastTimestamp = null, maxTrailObserved = 0;
 /** After any restore transition, dots only for ~600ms: no streak can
  *  be drawn from a stale position while the browser settles. */
@@ -58,6 +62,7 @@ function resetField(reseed = false) {
   lastTimestamp = null;
   maxTrailObserved = 0;
   pointerX = 0; pointerY = 0; tPointerX = 0; tPointerY = 0;
+  cursorStrength = 0; tCursorStrength = 0; cursorX = -9999; cursorY = -9999;
   resetParticleTrails(particles);
   if (ctx) ctx.clearRect(0, 0, W, H);
   publishTrailStats();
@@ -68,6 +73,7 @@ function publishTrailStats() {
   if (!canvas) return;
   canvas.dataset.trailCapPx = String(Math.round(trailCapPx(W || 390, H || 844)));
   canvas.dataset.maxTrailPx = String(Math.round(maxTrailObserved));
+  canvas.dataset.particleCount = String(particles.length);
 }
 
 function resize() {
@@ -76,7 +82,7 @@ function resize() {
   const nextH = Math.round(window.innerHeight);
   const nextDpr = Math.min(1.6, window.devicePixelRatio || 1);
   if (nextW === W && nextH === H && nextDpr === dpr && particles.length) return;
-  const countChanged = (nextW < 640 ? 60 : 120) !== particles.length;
+  const countChanged = particleProfile(nextW).count !== particles.length;
   W = nextW; H = nextH; dpr = nextDpr;
   canvas.width = Math.round(W * dpr); canvas.height = Math.round(H * dpr);
   canvas.style.width = `${W}px`; canvas.style.height = `${H}px`;
@@ -84,19 +90,32 @@ function resize() {
   // Keep the same particles across URL-bar resizes (positions are
   // normalized -1..1, so they renormalize to the new viewport for
   // free); only re-seed when crossing the mobile/desktop count.
-  if (countChanged || !particles.length) particles = createParticles(W < 640 ? 60 : 120);
+  if (countChanged || !particles.length) particles = createParticles(particleProfile(W).count);
   resetField();
 }
 
 function draw(dtScale = 1) {
   if (!ctx || !W || !H) return;
   ctx.clearRect(0, 0, W, H);
-  pointerX += (tPointerX - pointerX) * 0.04;
-  pointerY += (tPointerY - pointerY) * 0.04;
+  pointerX += (tPointerX - pointerX) * 0.055;
+  pointerY += (tPointerY - pointerY) * 0.055;
+  cursorX += (tCursorX - cursorX) * 0.14;
+  cursorY += (tCursorY - cursorY) * 0.14;
+  cursorStrength += (tCursorStrength - cursorStrength) * 0.07;
+  const profile = particleProfile(W);
+  const canvas = canvasRef.value;
+  if (canvas) {
+    canvas.dataset.pointerX = pointerX.toFixed(2);
+    canvas.dataset.pointerY = pointerY.toFixed(2);
+    canvas.dataset.pointerStrength = cursorStrength.toFixed(2);
+  }
   stepParticles(particles, velocity, Math.random, dtScale);
   const colors = easedColors();
   for (const pt of particles) {
-    const p = projectParticle(pt, W, H, velocity, pointerX, pointerY, colors);
+    const p = projectParticle(pt, W, H, velocity, pointerX, pointerY, colors, {
+      profile,
+      pointer: { x: cursorX, y: cursorY, strength: cursorStrength },
+    });
     if (!p.onScreen) { pt.init = false; continue; }
     if (pt.init && p.trailLength > 0.5 && performance.now() >= suppressStreaksUntil) {
       if (p.trailLength > maxTrailObserved) {
@@ -109,12 +128,16 @@ function draw(dtScale = 1) {
         ctx.lineWidth = Math.min(2.6, p.r * 1.4);
         ctx.beginPath(); ctx.moveTo(p.x2, p.y2); ctx.lineTo(p.x, p.y); ctx.stroke();
       }
-      ctx.strokeStyle = `rgba(${p.color},${p.alpha * 0.3})`;
-      ctx.lineWidth = Math.min(1.3, p.r);
+      ctx.strokeStyle = `rgba(${p.color},${p.alpha * (W >= 1024 ? 0.55 : 0.3)})`;
+      ctx.lineWidth = Math.min(W >= 1024 ? 1.9 : 1.3, p.r);
       ctx.beginPath(); ctx.moveTo(p.x2, p.y2); ctx.lineTo(p.x, p.y); ctx.stroke();
     }
+    if (profile.glow > 0) { // soft desktop halo so snow reads at a glance
+      ctx.fillStyle = `rgba(${p.color},${p.alpha * profile.glow})`;
+      ctx.beginPath(); ctx.arc(p.x, p.y, p.r * 2.1, 0, 6.2832); ctx.fill();
+    }
     ctx.fillStyle = `rgba(${p.color},${p.alpha})`;
-    ctx.beginPath(); ctx.arc(p.x, p.y, p.r * 0.62, 0, 6.2832); ctx.fill();
+    ctx.beginPath(); ctx.arc(p.x, p.y, p.r * profile.dotScale, 0, 6.2832); ctx.fill();
     pt.px = p.x; pt.py = p.y; pt.init = true;
   }
   velocity = decayVelocity(velocity);
@@ -133,10 +156,18 @@ function frame(timestamp) {
   draw(scale);
 }
 
+const finePointer = typeof window !== 'undefined' &&
+  window.matchMedia?.('(pointer: fine)').matches;
 function onPointerMove(e) {
-  if (!W || !H) return;
+  // Desktop mouse only: touch behaviour stays exactly as before.
+  if (!W || !H || e.pointerType !== 'mouse' || !finePointer || reducedMotion) return;
   tPointerX = (e.clientX / W - 0.5) * 2;
   tPointerY = (e.clientY / H - 0.5) * 2;
+  if (cursorStrength < 0.02) { cursorX = e.clientX; cursorY = e.clientY; }
+  tCursorX = e.clientX; tCursorY = e.clientY; tCursorStrength = 1;
+}
+function onPointerLeave() {
+  tPointerX = 0; tPointerY = 0; tCursorStrength = 0;
 }
 function onVisibility() {
   running = !document.hidden;
@@ -166,6 +197,7 @@ onMounted(() => {
   window.addEventListener('resize', resize);
   window.addEventListener('orientationchange', onOrientation);
   window.addEventListener('pointermove', onPointerMove, { passive: true });
+  document.documentElement.addEventListener('pointerleave', onPointerLeave);
   window.addEventListener('blur', onBlur);
   window.addEventListener('focus', onFocus);
   window.addEventListener('pageshow', onPageShow);
@@ -178,6 +210,7 @@ onBeforeUnmount(() => {
   window.removeEventListener('resize', resize);
   window.removeEventListener('orientationchange', onOrientation);
   window.removeEventListener('pointermove', onPointerMove);
+  document.documentElement.removeEventListener('pointerleave', onPointerLeave);
   window.removeEventListener('blur', onBlur);
   window.removeEventListener('focus', onFocus);
   window.removeEventListener('pageshow', onPageShow);
