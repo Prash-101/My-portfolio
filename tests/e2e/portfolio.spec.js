@@ -313,14 +313,14 @@ test('keyboard navigation dives and surfaces', async ({ page }) => {
   expect(await currentLayer(page)).toBe('hero');
 });
 
-test('particles float at rest and streak on scroll', async ({ page }) => {
+test('particles float at rest and swim on scroll', async ({ page }) => {
   const canvas = page.locator('[data-testid="particle-canvas"]');
   await expect(canvas).toBeVisible();
   const shot1 = await canvas.screenshot();
   await page.waitForTimeout(700); // no scroll — idle drift must move pixels
   const shot2 = await canvas.screenshot();
   expect(shot1.equals(shot2)).toBe(false);
-  await page.mouse.wheel(0, 600); // dive burst -> motion-blur streaks
+  await page.mouse.wheel(0, 600); // dive: snow rushes toward camera
   await page.waitForTimeout(180);
   const shot3 = await canvas.screenshot();
   expect(shot2.equals(shot3)).toBe(false);
@@ -381,17 +381,15 @@ test('particles never elongate across resize, minimize/restore, or ascent', asyn
   const canvas = page.locator('[data-testid="particle-canvas"]');
   const trailStats = () => canvas.evaluate((el) => ({
     cap: Number(el.dataset.trailCapPx),
-    transitionCap: Number(el.dataset.transitionTrailCapPx),
     max: Number(el.dataset.maxTrailPx),
     current: Number(el.dataset.currentTrailMaxPx),
-    blur: Number(el.dataset.blurIntensity),
+    blur: Number(el.dataset.flowIntensity),
   }));
   const expectCapped = async () => {
-    const { cap, transitionCap, max } = await trailStats();
+    const { cap, max } = await trailStats();
     expect(cap).toBeGreaterThan(0);
-    expect(cap).toBeLessThanOrEqual(18); // rest cap unchanged
-    expect(transitionCap).toBeLessThanOrEqual(56); // blur only mid-transition
-    expect(max).toBeLessThanOrEqual(transitionCap);
+    expect(cap).toBeLessThanOrEqual(18);
+    expect(max).toBeLessThanOrEqual(8); // dots only, no lightsaber streaks ever
   };
 
   // Burst, then simulate minimize -> restore (visibility toggle).
@@ -412,7 +410,7 @@ test('particles never elongate across resize, minimize/restore, or ascent', asyn
   await page.waitForTimeout(400);
   await expectCapped();
   const restored = await trailStats();
-  expect(restored.blur).toBe(0); // restore cancels transition blur
+  expect(restored.blur).toBe(0); // restore cancels swim flow
   expect(restored.current).toBeLessThanOrEqual(18);
 
   // Mobile URL-bar style resizes + orientation flip, mid-burst.
@@ -495,7 +493,7 @@ test('desktop particles prominent + track mouse, capped trails', async ({ page }
   const canvas = page.locator('[data-testid="particle-canvas"]');
   await page.waitForTimeout(900); // past restore suppression
   const count = await canvas.evaluate((el) => Number(el.dataset.particleCount));
-  expect(count).toBeGreaterThanOrEqual(180);
+  expect(count).toBeGreaterThanOrEqual(300); // pool; ~58% visible at rest
   const before = await canvas.screenshot();
   await page.mouse.move(200, 200);
   await page.waitForTimeout(250);
@@ -559,66 +557,56 @@ test('layer transitions are mirror-symmetric: dive zooms in, surface settles bac
   await expect(page.locator('[data-layer="about"]')).toHaveClass(/is-below/);
 });
 
-test('layer transitions give directional particle motion blur', async ({ page }) => {
+test('swim motion: dive denser/bigger, surface thinner, canvas behind content', async ({ page }) => {
   const canvas = page.locator('[data-testid="particle-canvas"]');
-  const stats = () => canvas.evaluate((el) => ({
-    current: Number(el.dataset.currentTrailMaxPx),
-    blur: Number(el.dataset.blurIntensity),
-    dir: Number(el.dataset.blurDirection),
-    transitionCap: Number(el.dataset.transitionTrailCapPx),
+  // Behind everything: z-index 0, below layer shells.
+  const zs = await page.evaluate(() => ({
+    canvas: Number(getComputedStyle(document.querySelector('[data-testid="particle-canvas"]')).zIndex),
+    layer: Number(getComputedStyle(document.querySelector('[data-layer="hero"]')).zIndex),
   }));
-  // Poll through the transition: headless rAF can stall mid-dive,
-  // so assert on the peak observed, not one instant.
-  const peakDuring = async (ms) => {
-    // In-page sampler: polling from Node misses short streak frames.
-    await page.evaluate(() => {
-      const el = document.querySelector('[data-testid="particle-canvas"]');
-      window.__peak = { current: 0, dir: 0, transitionCap: 56 };
-      window.__peakIv = setInterval(() => {
-        // maxTrailPx is cumulative, so a one-frame streak peak
-        // cannot be missed between samples.
-        const cur = Math.max(Number(el.dataset.currentTrailMaxPx),
-          Number(el.dataset.maxTrailPx));
-        if (cur > window.__peak.current) window.__peak.current = cur;
-        if (Number(el.dataset.blurIntensity) > 0.2) {
-          window.__peak.dir = Number(el.dataset.blurDirection);
-        }
-        window.__peak.transitionCap = Number(el.dataset.transitionTrailCapPx);
-      }, 16);
-    });
-    await page.waitForTimeout(ms);
-    return page.evaluate(() => { clearInterval(window.__peakIv); return window.__peak; });
-  };
-  await page.waitForTimeout(900); // past restore suppression, at rest
-  expect((await stats()).current).toBeLessThanOrEqual(18);
-  let divePromise = peakDuring(900);
-  await page.mouse.wheel(0, 600); // dive: streak outward
-  let dive = await divePromise;
-  if (dive.current <= 18) { // parallel-load frame stall: retry once
+  expect(zs.canvas).toBe(0);
+  expect(zs.layer).toBeGreaterThan(zs.canvas);
+  const sample = () => page.evaluate(() => new Promise((resolve) => {
+    const el = document.querySelector('[data-testid="particle-canvas"]');
+    const peak = { visible: 0, density: 0, meanRadius: 0, dir: 0, maxTrail: 0, minVisible: 1e9 };
+    const iv = setInterval(() => {
+      peak.visible = Math.max(peak.visible, Number(el.dataset.visibleCount || 0));
+      peak.minVisible = Math.min(peak.minVisible, Number(el.dataset.visibleCount || 1e9));
+      peak.density = Math.max(peak.density, Number(el.dataset.density || 0));
+      peak.meanRadius = Math.max(peak.meanRadius, Number(el.dataset.meanRadius || 0));
+      peak.maxTrail = Math.max(peak.maxTrail, Number(el.dataset.maxTrailPx || 0));
+      if (Number(el.dataset.flowIntensity) > 0.2) peak.dir = Number(el.dataset.flowDirection);
+    }, 16);
+    setTimeout(() => { clearInterval(iv); resolve(peak); }, 900);
+  }));
+  await page.waitForTimeout(900); // rest
+  const rest = await canvas.evaluate((el) => ({
+    visible: Number(el.dataset.visibleCount), density: Number(el.dataset.density),
+    meanRadius: Number(el.dataset.meanRadius),
+  }));
+  expect(rest.density).toBeCloseTo(0.7, 1);
+  let diving = sample();
+  await page.mouse.wheel(0, 600); // dive: rush toward camera
+  let dive = await diving;
+  if (dive.dir !== 1) { // frame stall retry
     await page.waitForTimeout(SETTLE_MS);
-    await page.mouse.wheel(0, -600);
-    await page.waitForTimeout(SETTLE_MS);
-    divePromise = peakDuring(900);
-    await page.mouse.wheel(0, 600);
-    dive = await divePromise;
+    await page.mouse.wheel(0, -600); await page.waitForTimeout(SETTLE_MS);
+    diving = sample(); await page.mouse.wheel(0, 600); dive = await diving;
   }
   expect(dive.dir).toBe(1);
-  expect(dive.current).toBeGreaterThan(18);
-  expect(dive.current).toBeLessThanOrEqual(dive.transitionCap);
+  expect(dive.density).toBeGreaterThan(0.85); // apparent number increases
+  expect(dive.visible).toBeGreaterThan(rest.visible * 1.25);
+  expect(dive.maxTrail).toBeLessThanOrEqual(8); // no lightsabers
   await page.waitForTimeout(SETTLE_MS);
-  expect((await stats()).current).toBeLessThanOrEqual(18); // dots at rest
-  let surfacePromise = peakDuring(900);
-  await page.mouse.wheel(0, -600); // surface: streak inward (reverse)
-  let surface = await surfacePromise;
-  if (surface.current <= 18) {
+  let surfacing = sample();
+  await page.mouse.wheel(0, -600); // surface: recede away, thin out
+  let surface = await surfacing;
+  if (surface.dir !== -1) {
     await page.waitForTimeout(SETTLE_MS);
-    await page.mouse.wheel(0, 600);
-    await page.waitForTimeout(SETTLE_MS);
-    surfacePromise = peakDuring(900);
-    await page.mouse.wheel(0, -600);
-    surface = await surfacePromise;
+    await page.mouse.wheel(0, 600); await page.waitForTimeout(SETTLE_MS);
+    surfacing = sample(); await page.mouse.wheel(0, -600); surface = await surfacing;
   }
   expect(surface.dir).toBe(-1);
-  expect(surface.current).toBeGreaterThan(18);
-  expect(surface.current).toBeLessThanOrEqual(surface.transitionCap);
+  expect(surface.minVisible).toBeLessThan(rest.visible); // density thins
+  expect(surface.maxTrail).toBeLessThanOrEqual(8);
 });

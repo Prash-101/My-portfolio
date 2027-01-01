@@ -1,11 +1,12 @@
 <script setup>
 /**
- * ParticleCanvas — actively floating field ABOVE the layers
- * (artifact z-index 30, below vignette), pointer-events none.
+ * ParticleCanvas — marine snow BEHIND all content (z-index 0,
+ * layers sit at z-10+), pointer-events none.
  *
- * Idle: base drift toward camera, visible cyan/ice dots with
- * short trails. Scroll/dive burst: capped velocity stretches
- * trails into motion-blur streaks (halo + core), then decays.
+ * Idle: gentle floating snow. Dive: particles rush TOWARD the
+ * camera — faster, growing, denser (swimming forward). Surface:
+ * they recede away, shrink and thin out. Dots with at most slight
+ * elongation; no streak lines.
  *
  * Elongation hardening: trails are dropped and velocity reset on
  * every viewport/visibility transition (resize, orientation,
@@ -19,7 +20,7 @@ import { onBeforeUnmount, onMounted, ref, watch } from 'vue';
 import {
   burstVelocity, clampFrameScale, createParticles, decayVelocity,
   particleProfile, projectParticle, resetParticleTrails, stepParticles,
-  trailCapPx, TRANSITION_BLUR_MS, transitionBlur, transitionTrailCapPx,
+  trailCapPx, TRANSITION_BLUR_MS, swimFlow, swimDensity,
 } from '@/composables/useParticles.js';
 
 const props = defineProps({
@@ -39,10 +40,10 @@ let W = 0, H = 0, dpr = 1, pointerX = 0, pointerY = 0, tPointerX = 0, tPointerY 
 let cursorX = -9999, cursorY = -9999, tCursorX = -9999, tCursorY = -9999;
 let cursorStrength = 0, tCursorStrength = 0;
 let lastTimestamp = null, maxTrailObserved = 0, frameMaxTrail = 0;
-/** Active layer-transition motion blur {direction, start} or null.
+/** Active swim flow {direction, start} or null.
  *  Driven by the burst prop (actual layer-change events), envelope
  *  follows the 760ms layer transition; cancelled on any reset. */
-let transition = null;
+let transition = null; // swim flow {direction,start}
 /** After any restore transition, dots only for ~600ms: no streak can
  *  be drawn from a stale position while the browser settles. */
 let suppressStreaksUntil = 0;
@@ -62,7 +63,7 @@ const reducedMotion = typeof window !== 'undefined' &&
 /** Forget trails + velocity: the only safe state across transitions. */
 function resetField(reseed = false) {
   velocity = 0;
-  transition = null; // restore/resize: blur cancelled, dots only
+  transition = null; // restore/resize: flow cancelled, dots only
   suppressStreaksUntil = performance.now() + 600;
   if (reseed && particles.length) particles = createParticles(particles.length);
   lastTimestamp = null;
@@ -78,7 +79,6 @@ function publishTrailStats() {
   const canvas = canvasRef.value;
   if (!canvas) return;
   canvas.dataset.trailCapPx = String(Math.round(trailCapPx(W || 390, H || 844)));
-  canvas.dataset.transitionTrailCapPx = String(Math.round(transitionTrailCapPx(W || 390, H || 844)));
   canvas.dataset.maxTrailPx = String(Math.round(maxTrailObserved));
   canvas.dataset.currentTrailMaxPx = String(Math.round(frameMaxTrail));
   canvas.dataset.particleCount = String(particles.length);
@@ -118,45 +118,43 @@ function draw(dtScale = 1) {
     canvas.dataset.pointerStrength = cursorStrength.toFixed(2);
   }
   const now = performance.now();
-  let blur = null;
+  let flow = null;
   if (transition && now >= suppressStreaksUntil) {
-    blur = transitionBlur((now - transition.start) / TRANSITION_BLUR_MS, transition.direction);
-    if (!blur.active) { transition = null; blur = null; }
-  }
-  if (canvas) {
-    canvas.dataset.blurIntensity = (blur?.intensity ?? 0).toFixed(2);
-    canvas.dataset.blurDirection = String(blur?.direction ?? 0);
+    flow = swimFlow((now - transition.start) / TRANSITION_BLUR_MS, transition.direction);
+    if (!flow.active) { transition = null; flow = null; }
   }
   frameMaxTrail = 0;
-  stepParticles(particles, velocity, Math.random, dtScale);
+  let visibleCount = 0; let radiusSum = 0;
+  stepParticles(particles, velocity, Math.random, dtScale, flow);
   const colors = easedColors();
   for (const pt of particles) {
     const p = projectParticle(pt, W, H, velocity, pointerX, pointerY, colors, {
       profile,
       pointer: { x: cursorX, y: cursorY, strength: cursorStrength },
-      blur,
+      flow,
     });
-    if (!p.onScreen) { pt.init = false; continue; }
-    if (pt.init && p.trailLength > 0.5 && performance.now() >= suppressStreaksUntil) {
-      if (p.trailLength > frameMaxTrail) frameMaxTrail = p.trailLength;
-      if (p.trailLength > maxTrailObserved) maxTrailObserved = p.trailLength;
-      ctx.lineCap = 'round';
-      if (p.stretch > 1.4 || p.blurLength > 6) { // soft wide halo, only while streaking
-        ctx.strokeStyle = `rgba(${p.color},${p.alpha * 0.05})`;
-        ctx.lineWidth = Math.min(2.6, p.r * 1.4);
-        ctx.beginPath(); ctx.moveTo(p.x2, p.y2); ctx.lineTo(p.x, p.y); ctx.stroke();
-      }
-      ctx.strokeStyle = `rgba(${p.color},${Math.min(0.9, Math.max(p.alpha * ((W >= 1024 ? 0.55 : 0.3) + (blur?.intensity ?? 0) * 1.5), p.blurLength > 4 ? (blur?.intensity ?? 0) * 0.45 : 0))})`;
-      ctx.lineWidth = Math.min(W >= 1024 ? 2.2 : 1.8, p.r * (1 + (blur?.intensity ?? 0) * 0.6));
-      ctx.beginPath(); ctx.moveTo(p.x2, p.y2); ctx.lineTo(p.x, p.y); ctx.stroke();
-    }
+    if (!p.onScreen || !p.visible) { pt.init = false; continue; }
+    visibleCount += 1; radiusSum += p.r;
+    if (p.trailLength > frameMaxTrail) frameMaxTrail = p.trailLength;
+    if (p.trailLength > maxTrailObserved) maxTrailObserved = p.trailLength;
     if (profile.glow > 0) { // soft desktop halo so snow reads at a glance
       ctx.fillStyle = `rgba(${p.color},${p.alpha * profile.glow})`;
       ctx.beginPath(); ctx.arc(p.x, p.y, p.r * 2.1, 0, 6.2832); ctx.fill();
     }
+    // Dot, slightly elongated along travel while swimming. No lines.
     ctx.fillStyle = `rgba(${p.color},${p.alpha})`;
-    ctx.beginPath(); ctx.arc(p.x, p.y, p.r * profile.dotScale, 0, 6.2832); ctx.fill();
+    ctx.beginPath();
+    ctx.ellipse(p.x, p.y, p.r * profile.dotScale * p.elongation,
+      p.r * profile.dotScale, p.angle, 0, 6.2832);
+    ctx.fill();
     pt.px = p.x; pt.py = p.y; pt.init = true;
+  }
+  if (canvas) {
+    canvas.dataset.flowIntensity = (flow?.intensity ?? 0).toFixed(2);
+    canvas.dataset.flowDirection = String(flow?.direction ?? 0);
+    canvas.dataset.visibleCount = String(visibleCount);
+    canvas.dataset.density = swimDensity(flow).toFixed(2);
+    canvas.dataset.meanRadius = (visibleCount ? radiusSum / visibleCount : 0).toFixed(2);
   }
   publishTrailStats();
   velocity = decayVelocity(velocity);

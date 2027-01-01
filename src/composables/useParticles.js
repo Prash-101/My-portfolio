@@ -3,7 +3,9 @@
  *
  * Particles are always floating: even at rest they drift toward the
  * camera and recycle. Scrolling adds a capped velocity, stretching
- * each short trail into an elegant motion-blur streak.
+ * Swimming through a layer speeds the depth motion: dive = snow
+ * rushes toward you and densifies; surface = it recedes and thins.
+ * Dots only, slight elongation — never streak lines.
  *
  * Elongation safety (mobile minimize/restore bug): every quantity
  * that can create a long shard is hard-capped here, in one place —
@@ -14,16 +16,15 @@
 export const IDLE_RUSH = 0.0011;
 /** Absolute ceiling for any single trail segment at rest, in CSS px. */
 export const MAX_TRAIL_PX = 18;
-/**
- * Ceiling ONLY during an active layer transition: radial motion-blur
- * streaks (forward/backward through the water). The 18px rest cap
- * killed the dive feel (user report); this restores it while the
- * envelope below guarantees it exists only mid-transition and can
- * never appear on minimize/restore (suppression cancels it).
- */
-export const MAX_TRANSITION_TRAIL_PX = 56;
-/** Layer transition duration the blur envelope follows (ms). */
+/** Elongation ceiling comment above. */
+/** Elongation ceiling: a dot may stretch to at most ~2x its radius. */
+export const MAX_ELONGATION = 2;
+/** Layer transition duration the swim-flow envelope follows (ms). */
 export const TRANSITION_BLUR_MS = 760;
+/** Peak depth speed (z/frame) while swimming through a layer. */
+export const MAX_SWIM_SPEED = 0.011;
+/** Fraction of the pool visible at rest / dive peak / surface peak. */
+export const REST_DENSITY = 0.7;
 /** Velocity ceiling: bursts can never exceed this, however spammed. */
 export const MAX_VELOCITY = 0.018;
 
@@ -39,6 +40,7 @@ export function createParticles(count, random = Math.random) {
     z: Math.max(random(), 0.03),
     s: 0.6 + random() * 1.5,
     accent: random() < 0.55,
+    gate: (i + random()) / count, // density gate: dive reveals more
     px: 0, py: 0, init: false,
   }));
 }
@@ -95,15 +97,33 @@ export function burstVelocity(current, direction) {
  * restore-after-minimize frame (scale 0) moves nothing. Idle
  * (velocity 0) still drifts — floating is never switched off.
  */
-export function stepParticles(particles, velocity, random = Math.random, dtScale = 1) {
+export function stepParticles(particles, velocity, random = Math.random, dtScale = 1, flow = null) {
   const { rush, stretch, dir } = particleMotion(velocity);
   const scale = clamp(Number.isFinite(dtScale) ? dtScale : 1, 0, 1.25);
+  // True z-depth swim: dive (flow dir +1) particles rush TOWARD the
+  // camera (z falls, they grow + drift radially out as they pass);
+  // surface (dir -1) they move AWAY (z rises, shrink to centre).
+  const swim = flow && flow.intensity > 0
+    ? flow.direction * flow.intensity * MAX_SWIM_SPEED : 0;
+  const speed = swim !== 0 ? swim : rush * dir;
   for (const pt of particles) {
-    pt.z -= rush * dir * (0.4 + pt.s * 0.5) * scale;
-    if (pt.z <= 0.02) { pt.z = 0.72 + random() * 0.28; pt.x = random() * 2 - 1; pt.y = random() * 2 - 1; pt.init = false; }
-    if (pt.z > 1) { pt.z = 0.05 + random() * 0.2; pt.x = random() * 2 - 1; pt.y = random() * 2 - 1; pt.init = false; }
+    pt.z -= speed * (0.45 + pt.s * 0.45) * scale;
+    if (pt.z <= 0.03) { // passed the camera: respawn far ahead
+      pt.z = 0.82 + random() * 0.18; pt.x = random() * 2 - 1; pt.y = random() * 2 - 1; pt.init = false;
+    }
+    if (pt.z > 1) { // receded into the deep: recycle nearer, keep receding
+      pt.z = 0.12 + random() * 0.25; pt.x = random() * 2 - 1; pt.y = random() * 2 - 1; pt.init = false;
+    }
   }
-  return { rush, stretch, dir };
+  return { rush, stretch, dir, speed };
+}
+
+/** Visible fraction of the pool: dive denser, surface thinner. */
+export function swimDensity(flow) {
+  if (!flow || !(flow.intensity > 0)) return REST_DENSITY;
+  return flow.direction > 0
+    ? REST_DENSITY + (1 - REST_DENSITY) * flow.intensity
+    : REST_DENSITY - 0.28 * flow.intensity;
 }
 
 /**
@@ -113,12 +133,12 @@ export function stepParticles(particles, velocity, random = Math.random, dtScale
  */
 export function particleProfile(width) {
   if (width >= 1024) {
-    return { count: 190, radiusScale: 1.6, alphaScale: 2.0, alphaCap: 0.62, glow: 0.16, dotScale: 0.88 };
+    return { count: 330, radiusScale: 1.6, alphaScale: 2.0, alphaCap: 0.62, glow: 0.16, dotScale: 0.88 };
   }
   if (width >= 640) {
-    return { count: 140, radiusScale: 1.3, alphaScale: 1.5, alphaCap: 0.5, glow: 0.1, dotScale: 0.78 };
+    return { count: 240, radiusScale: 1.3, alphaScale: 1.5, alphaCap: 0.5, glow: 0.1, dotScale: 0.78 };
   }
-  return { count: 60, radiusScale: 1, alphaScale: 1, alphaCap: 0.34, glow: 0, dotScale: 0.62 };
+  return { count: 105, radiusScale: 1.15, alphaScale: 1.45, alphaCap: 0.46, glow: 0, dotScale: 0.72 };
 }
 
 /** Cursor field radius / max push in px (desktop pointer only). */
@@ -130,20 +150,14 @@ export function trailCapPx(width, height) {
   return Math.min(MAX_TRAIL_PX, Math.max(10, Math.min(width, height) * 0.045));
 }
 
-/** Transition streak cap: <=56px, scaled down on small screens. */
-export function transitionTrailCapPx(width, height) {
-  return Math.min(MAX_TRANSITION_TRAIL_PX,
-    Math.max(28, Math.min(width, height) * 0.13));
-}
 
 /**
- * Motion-blur envelope for a layer transition. Intensity follows a
- * sine over the transition (0 at both ends, peak mid-dive) so
- * streaks grow as you accelerate through the layer and melt back
- * to dots as you settle. Direction +1 = dive (streak radially
- * outward, moving forward), -1 = surface (streak inward, reverse).
+ * Swim-flow envelope for a layer transition. Intensity follows a
+ * sine over the transition (0 at both ends, peak mid-swim).
+ * Direction +1 = dive (particles rush toward camera, denser),
+ * -1 = surface (particles recede away, thinner).
  */
-export function transitionBlur(progress, direction) {
+export function swimFlow(progress, direction) {
   const p = clamp(Number.isFinite(progress) ? progress : 0, 0, 1);
   return {
     intensity: Math.sin(Math.PI * p) ** 1.2,
@@ -151,6 +165,8 @@ export function transitionBlur(progress, direction) {
     active: p > 0 && p < 1,
   };
 }
+/** Back-compat alias. */
+export const transitionBlur = swimFlow;
 
 /** Fade near viewport edges so streaks never pile into columns. */
 function edgeFade(x, y, width, height) {
@@ -167,7 +183,6 @@ function edgeFade(x, y, width, height) {
  * the original mobile look exactly.
  */
 export function projectParticle(pt, width, height, velocity, pointerX = 0, pointerY = 0, colors = ['110, 225, 240', '225, 248, 255'], options = {}) {
-  const { stretch } = particleMotion(velocity);
   const profile = options.profile ?? particleProfile(0);
   const depth = 1 - clamp(pt.z, 0, 1); // near particles react most
   // Depth parallax: near snow shifts more with the cursor than far.
@@ -195,52 +210,41 @@ export function projectParticle(pt, width, height, velocity, pointerX = 0, point
       pointerGlow = falloff * pointer.strength;
     }
   }
-  let dx = pt.init ? (x - pt.px) * stretch : 0;
-  let dy = pt.init ? (y - pt.py) * stretch : 0;
-  if (!Number.isFinite(dx) || !Number.isFinite(dy)) { dx = 0; dy = 0; }
-  // Directional motion blur, only while a layer transition runs
-  // (options.blur from transitionBlur). Streak is radial from the
-  // viewport centre: dive = head rushing outward, tail toward
-  // centre; surface = exact reverse. Length scales with envelope
-  // intensity, nearness and distance from centre (centre particles
-  // barely streak, edge particles sweep past) — even, no clusters.
-  const blur = options.blur;
-  let blurLength = 0;
-  let radialX = 0; let radialY = 0;
-  if (blur && blur.intensity > 0.01 && pt.init) {
-    const rx = x - width / 2;
-    const ry = y - height / 2;
-    const dist = Math.hypot(rx, ry);
-    if (dist > 1) {
-      radialX = rx / dist; radialY = ry / dist;
-      const radialFactor = 0.35 + 0.65 * clamp(dist / (Math.min(width, height) * 0.55), 0, 1);
-      blurLength = blur.intensity * transitionTrailCapPx(width, height)
-        * (0.55 + 0.45 * depth) * radialFactor;
-      dx += radialX * blur.direction * blurLength;
-      dy += radialY * blur.direction * blurLength;
-    }
-  }
-  const maxTrail = blurLength > 0
-    ? transitionTrailCapPx(width, height)
-    : trailCapPx(width, height);
-  const len = Math.hypot(dx, dy);
-  if (len > maxTrail) { const k2 = (maxTrail / len) * 0.999999; dx *= k2; dy *= k2; }
+  // Radius grows strongly as the particle approaches the camera
+  // (z -> 0) and shrinks as it recedes — the swim-past cue. Soft
+  // cap so near particles are plump dots, never blobs/wedges.
+  const r = Math.min(3.1 * profile.radiusScale,
+    (pt.s * (0.35 + 0.85 / Math.max(pt.z, 0.05)) * 0.62) * profile.radiusScale
+      * (1 + pointerGlow * 0.3));
+  // Slight elongation ONLY: an ellipse at most ~2x its radius along
+  // the radial direction of travel. No streak lines (lightsaber
+  // feedback) — motion reads from speed, scale and density.
+  const flow = options.flow ?? options.blur;
+  const rx = x - width / 2; const ry = y - height / 2;
+  const distC = Math.hypot(rx, ry) || 1;
+  const radialX = rx / distC; const radialY = ry / distC;
+  const intensity = flow?.intensity ?? 0;
+  const elongation = 1 + Math.min(MAX_ELONGATION - 1,
+    intensity * (0.45 + 0.55 * depth) + Math.abs(velocity) * 12);
+  const trailLength = r * (elongation - 1); // <= ~1x radius, <= ~5px
+  const angle = Math.atan2(radialY, radialX);
   return {
-    x, y, x2: x - dx, y2: y - dy,
-    trailLength: Math.hypot(dx, dy),
-    blurLength,
-    // Signed radial alignment of the streak: + dive/outward, - surface.
-    radialStreak: dx * radialX + dy * radialY,
-    // Radius capped so near-camera particles stay dots, not wedges;
-    // desktop profile scales the cap up, cursor proximity swells a touch.
-    r: Math.min(1.7 * profile.radiusScale,
-      (pt.s * (1.15 - pt.z) * 1.05 + 0.2) * profile.radiusScale * (1 + pointerGlow * 0.35)),
-    alpha: Math.min(profile.alphaCap + pointerGlow * 0.25,
-      Math.max(0.04, (1 - pt.z) * 0.45) * profile.alphaScale + pointerGlow * 0.3)
-      * Math.min(1, pt.z / 0.14) * edgeFade(x, y, width, height),
+    x, y,
+    x2: x - radialX * trailLength, y2: y - radialY * trailLength,
+    trailLength,
+    elongation,
+    angle,
+    radialStreak: trailLength * (flow?.direction ?? 1),
+    r,
+    // Soft alpha; fade very near the camera so passers melt past
+    // instead of flashing, and far snow stays faint.
+    alpha: Math.min(profile.alphaCap + pointerGlow * 0.2,
+      Math.max(0.04, (1.05 - pt.z) * 0.42) * profile.alphaScale + pointerGlow * 0.25)
+      * clamp(pt.z / 0.1, 0, 1) * edgeFade(x, y, width, height),
     pointerGlow,
-    stretch,
+    stretch: elongation,
     color: pt.accent ? colors[0] : colors[1],
+    visible: (pt.gate ?? 0) <= swimDensity(flow),
     onScreen: x >= -60 && x <= width + 60 && y >= -60 && y <= height + 60,
   };
 }

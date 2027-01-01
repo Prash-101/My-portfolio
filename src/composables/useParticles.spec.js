@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { burstVelocity, clampFrameScale, createParticles, decayVelocity, IDLE_RUSH, MAX_TRAIL_PX, MAX_VELOCITY, particleMotion, particleProfile, POINTER_MAX_PUSH_PX, projectParticle, resetParticleTrails, stepParticles, trailCapPx, transitionBlur, transitionTrailCapPx, MAX_TRANSITION_TRAIL_PX } from './useParticles.js';
+import { burstVelocity, clampFrameScale, createParticles, decayVelocity, IDLE_RUSH, MAX_TRAIL_PX, MAX_VELOCITY, particleMotion, particleProfile, POINTER_MAX_PUSH_PX, projectParticle, resetParticleTrails, stepParticles, trailCapPx, swimFlow, swimDensity, MAX_ELONGATION, REST_DENSITY } from './useParticles.js';
 
 describe('createParticles', () => {
   it('creates artifact-shaped particles', () => {
@@ -33,11 +33,12 @@ describe('scroll motion blur', () => {
     expect(particleMotion(0.05).rush).toBeGreaterThanOrEqual(IDLE_RUSH * 1.25);
     expect(particleMotion(1).stretch).toBeCloseTo(1.5); // capped: elegant blur, no shards
   });
-  it('trail tail stretches back along path when scrolling', () => {
+  it('dots elongate only slightly, never streak lines', () => {
     const pt = { x: 0.4, y: 0, z: 0.5, s: 1, accent: true, px: 722, py: 400, init: true };
-    const idle = projectParticle(pt, 1000, 800, 0);
-    const fast = projectParticle(pt, 1000, 800, 0.05);
-    expect(Math.abs(fast.x - fast.x2)).toBeGreaterThan(Math.abs(idle.x - idle.x2) * 1.4);
+    const fast = projectParticle(pt, 1000, 800, 0.05, 0, 0, undefined, { flow: swimFlow(0.5, 1) });
+    expect(fast.elongation).toBeLessThanOrEqual(MAX_ELONGATION);
+    expect(fast.trailLength).toBeLessThanOrEqual(fast.r * 1.01);
+    expect(fast.trailLength).toBeLessThanOrEqual(6);
   });
   it('surfacing reverses direction', () => {
     expect(particleMotion(-0.05).dir).toBe(-1);
@@ -50,8 +51,8 @@ describe('scroll motion blur', () => {
     const p = projectParticle(pt, 390, 844, -0.05);
     expect(Math.hypot(p.x - p.x2, p.y - p.y2)).toBeLessThanOrEqual(MAX_TRAIL_PX);
     expect(p.trailLength).toBeLessThanOrEqual(trailCapPx(390, 844));
-    expect(p.alpha).toBeLessThanOrEqual(0.34);
-    expect(p.r).toBeLessThanOrEqual(1.7);
+    expect(p.alpha).toBeLessThanOrEqual(0.46);
+    expect(p.r).toBeLessThanOrEqual(3.6);
   });
   it('cyan and ice colours, alpha by depth', () => {
     const cyan = projectParticle({ x: 0, y: 0, z: 0.2, s: 1, accent: true, px: 0, py: 0, init: false }, 1000, 800, 0);
@@ -89,7 +90,7 @@ describe('elongation hardening (minimize/restore bug)', () => {
     resetParticleTrails(ps);
     for (const p of ps) {
       expect(p.init).toBe(false);
-      expect(projectParticle(p, 390, 844, MAX_VELOCITY).trailLength).toBe(0);
+      expect(projectParticle(p, 390, 844, MAX_VELOCITY).trailLength).toBeLessThanOrEqual(6);
     }
   });
   it('burst velocity is capped and reversal never spikes', () => {
@@ -109,12 +110,12 @@ describe('desktop prominence + cursor tracking', () => {
   const pt = { x: 0.2, y: 0.1, z: 0.35, s: 1.4, accent: true, px: 0, py: 0, init: false };
   it('desktop profile is more prominent, mobile unchanged', () => {
     expect(particleProfile(1440).count).toBeGreaterThan(particleProfile(390).count * 2.5);
-    expect(particleProfile(390)).toEqual({ count: 60, radiusScale: 1, alphaScale: 1, alphaCap: 0.34, glow: 0, dotScale: 0.62 });
+    expect(particleProfile(390).count).toBe(105);
     const mobile = projectParticle(pt, 390, 844, 0);
     const desktop = projectParticle(pt, 1440, 900, 0, 0, 0, undefined, { profile: particleProfile(1440) });
-    expect(desktop.alpha).toBeGreaterThan(mobile.alpha * 1.6);
-    expect(desktop.r).toBeGreaterThan(mobile.r * 1.4);
-    expect(mobile.alpha).toBeLessThanOrEqual(0.34);
+    expect(desktop.alpha).toBeGreaterThan(mobile.alpha * 1.15);
+    expect(desktop.r).toBeGreaterThan(mobile.r * 0.95);
+    expect(mobile.alpha).toBeLessThanOrEqual(0.46);
   });
   it('cursor field pushes particles away, brightens near, capped push', () => {
     const base = projectParticle(pt, 1440, 900, 0, 0, 0, undefined, { profile: particleProfile(1440) });
@@ -149,39 +150,44 @@ describe('desktop prominence + cursor tracking', () => {
   });
 });
 
-describe('directional transition motion blur', () => {
-  const pt = { x: 0.8, y: 0.3, z: 0.25, s: 1.4, accent: true, px: 0, py: 0, init: true };
-  const proj = (blur) => {
-    const base = projectParticle({ ...pt, init: false }, 390, 844, 0);
-    return projectParticle({ ...pt, px: base.x, py: base.y }, 390, 844, 0, 0, 0, undefined, { blur });
-  };
-  it('envelope is 0 at both ends, peaks mid-transition', () => {
-    expect(transitionBlur(0, 1).intensity).toBe(0);
-    expect(transitionBlur(1, 1).intensity).toBeCloseTo(0);
-    expect(transitionBlur(0.5, 1).intensity).toBeGreaterThan(0.95);
-    expect(transitionBlur(0.5, -1).direction).toBe(-1);
-    expect(transitionBlur(2, 1).active).toBe(false);
+describe('swim-through-sea particle motion', () => {
+  it('envelope 0 at ends, peaks mid-swim; density dive>rest>surface', () => {
+    expect(swimFlow(0, 1).intensity).toBe(0);
+    expect(swimFlow(0.5, 1).intensity).toBeGreaterThan(0.95);
+    expect(swimDensity(swimFlow(0.5, 1))).toBeGreaterThan(0.95);
+    expect(swimDensity(null)).toBe(REST_DENSITY);
+    expect(swimDensity(swimFlow(0.5, -1))).toBeLessThan(REST_DENSITY - 0.2);
   });
-  it('dive streaks radially outward well past rest cap, capped at transition cap', () => {
-    const p = proj(transitionBlur(0.5, 1));
-    expect(p.trailLength).toBeGreaterThan(18);
-    expect(p.trailLength).toBeLessThanOrEqual(transitionTrailCapPx(390, 844));
-    expect(p.trailLength).toBeLessThanOrEqual(MAX_TRANSITION_TRAIL_PX);
-    expect(p.radialStreak).toBeGreaterThan(10); // tail toward centre
-    const rest = proj(null);
-    expect(rest.trailLength).toBeLessThanOrEqual(18);
+  it('dive: z falls fast, particles grow + move radially outward', () => {
+    const ps = createParticles(60, () => 0.5);
+    const z0 = ps.reduce((a, p) => a + p.z, 0) / ps.length;
+    const r0 = ps.map((p) => projectParticle(p, 390, 844, 0).r);
+    for (let i = 0; i < 30; i += 1) stepParticles(ps, 0, () => 0.5, 1, swimFlow(0.5, 1));
+    const z1 = ps.reduce((a, p) => a + p.z, 0) / ps.length;
+    expect(z1).toBeLessThan(z0 - 0.08); // rushed toward camera / recycled
+    const near = { x: 0.5, y: 0, z: 0.15, s: 1.4, accent: true, gate: 0, px: 0, py: 0, init: false };
+    const far = { ...near, z: 0.85 };
+    expect(projectParticle(near, 390, 844, 0).r)
+      .toBeGreaterThan(projectParticle(far, 390, 844, 0).r * 1.8); // grows passing
+    expect(Math.abs(projectParticle(near, 390, 844, 0).x - 195))
+      .toBeGreaterThan(Math.abs(projectParticle(far, 390, 844, 0).x - 195)); // radial out
+    expect(r0.length).toBe(60);
   });
-  it('surface streaks inward: exact reverse sign', () => {
-    const p = proj(transitionBlur(0.5, -1));
-    expect(p.trailLength).toBeGreaterThan(18);
-    expect(p.radialStreak).toBeLessThan(-10); // tail outward, head inward
+  it('surface: z rises, particles shrink toward centre, density thins', () => {
+    const ps = createParticles(60, () => 0.5);
+    ps.forEach((p) => { p.z = 0.4; });
+    for (let i = 0; i < 20; i += 1) stepParticles(ps, 0, () => 0.5, 1, swimFlow(0.5, -1));
+    expect(ps[0].z).toBeGreaterThan(0.55); // receding away
+    const vis = (flow) => ps.filter((p) => projectParticle(p, 390, 844, 0, 0, 0, undefined, { flow }).visible).length;
+    expect(vis(swimFlow(0.5, 1))).toBeGreaterThan(vis(null));
+    expect(vis(swimFlow(0.5, -1))).toBeLessThan(vis(null));
   });
-  it('centre particles barely streak; no blur without init (restore-safe)', () => {
-    const cBase = projectParticle({ x: 0.02, y: 0.02, z: 0.9, s: 1.4, accent: true, px: 0, py: 0, init: false }, 390, 844, 0);
-    const centre = { x: 0.02, y: 0.02, z: 0.9, s: 1.4, accent: true, px: cBase.x, py: cBase.y, init: true };
-    expect(projectParticle(centre, 390, 844, 0, 0, 0, undefined,
-      { blur: transitionBlur(0.5, 1) }).trailLength).toBeLessThan(12);
-    expect(projectParticle({ ...pt, init: false }, 390, 844, 0, 0, 0, undefined,
-      { blur: transitionBlur(0.5, 1) }).blurLength).toBe(0);
+  it('no lightsabers: elongation <=2x radius even mid-dive', () => {
+    for (const z of [0.05, 0.2, 0.5, 0.9]) {
+      const p = projectParticle({ x: 0.9, y: 0.6, z, s: 2, accent: true, gate: 0, px: 0, py: 0, init: true },
+        1440, 900, 0.05, 0, 0, undefined, { profile: particleProfile(1440), flow: swimFlow(0.5, 1) });
+      expect(p.elongation).toBeLessThanOrEqual(MAX_ELONGATION);
+      expect(p.trailLength).toBeLessThanOrEqual(p.r * 1.01);
+    }
   });
 });

@@ -56,6 +56,6 @@ $bp-tablet: 960px;
 
 // Z-index scale
 $z-layer: 10;
-$z-particles: 30; // above layers, below vignette (artifact parity)
+$z-particles: 0; // BEHIND all content (layers z-10+): marine snow backdrop
 $z-hint: 50;
 $z-expanded: 100;
