@@ -35,6 +35,7 @@ const ContactLayer = defineAsyncComponent(
 const loadCaseStudyExpanded = () => import('@/components/CaseStudyExpanded/CaseStudyExpanded.vue');
 const CaseStudyExpanded = defineAsyncComponent(loadCaseStudyExpanded);
 import ScrollHint from '@/components/ScrollHint/ScrollHint.vue';
+import LayerNav from '@/components/LayerNav/LayerNav.vue';
 import auraHero from '@/assets/projects/aura.jpg';
 import savoriaHero from '@/assets/projects/savoria.jpg';
 import shoporaHero from '@/assets/projects/shopora.jpg';
@@ -81,7 +82,7 @@ function markLeaving(prevIndex, nextIndex) {
   if (prevIndex === nextIndex) return;
   leavingIndex.value = prevIndex;
   clearTimeout(leavingTimer);
-  leavingTimer = setTimeout(() => { leavingIndex.value = -1; }, ascending.value ? 380 : 520);
+  leavingTimer = setTimeout(() => { leavingIndex.value = -1; }, traveling.value ? 380 : 520);
 }
 const hintText = computed(() =>
   'Scroll to dive ↓',
@@ -154,40 +155,61 @@ function stepForce(delta) {
 }
 
 /**
- * Back to the surface: animate up through EVERY layer in reverse
- * (Contact → Process → Services → Work unstacking in reverse → About
- * → Hero), one rush/surface transition + particle burst per step.
- * Paced at 350ms/step (user-requested); layer transitions shorten
- * during ascent (see .is-ascending) so each layer visibly passes
- * through instead of strobing. Any wheel / swipe / key / tap interrupts it.
+ * Programmatic travel (right-hand layer nav + back-to-surface):
+ * step through EVERY layer between here and the target — Work
+ * stack included, so leaving Work deeper stacks the remaining
+ * cards first, leaving it shallower unstacks in reverse, and
+ * arriving at Work lands on Aura from above / Amora from below,
+ * exactly like scrolling there. One transition + particle swim
+ * burst per step, paced at 350ms/step (user-requested ascent pace);
+ * layer transitions shorten while traveling (see .is-traveling)
+ * so each layer visibly passes through instead of strobing.
+ * Any wheel / swipe / key / tap interrupts it.
  */
-const ascending = ref(false);
-let ascendTimer = null;
-const ASCEND_STEP_MS = 350;
-function stopAscent() {
-  ascending.value = false;
-  clearTimeout(ascendTimer);
-  ascendTimer = null;
+const traveling = ref(false);
+let travelTimer = null;
+let travelTarget = 0;
+const TRAVEL_STEP_MS = 350;
+function stopTravel() {
+  traveling.value = false;
+  clearTimeout(travelTimer);
+  travelTimer = null;
 }
-function ascend() {
-  if (ascending.value || expandedProject.value) return;
-  ascending.value = true;
+function travelTo(index) {
+  if (expandedProject.value) return;
+  const target = Math.min(Math.max(index, 0), layers.length - 1);
+  if (target === dive.layerIndex.value && !traveling.value) return;
+  travelTarget = target;
+  traveling.value = true;
+  clearTimeout(travelTimer);
   const tick = () => {
-    if (!ascending.value) return;
-    if (!stepForce(-1)) { stopAscent(); return; } // reached Hero
-    ascendTimer = setTimeout(tick, ASCEND_STEP_MS);
+    if (!traveling.value) return;
+    if (dive.layerIndex.value === travelTarget) {
+      // Arrived: keep shortened transitions until the settle ends.
+      travelTimer = setTimeout(stopTravel, 380);
+      return;
+    }
+    if (!stepForce(Math.sign(travelTarget - dive.layerIndex.value))) {
+      stopTravel();
+      return;
+    }
+    travelTimer = setTimeout(tick, TRAVEL_STEP_MS);
   };
   tick();
 }
-/** Interrupt ascent; returns true when the gesture was swallowed. */
-function interruptAscent() {
-  if (!ascending.value) return false;
-  stopAscent();
+/** Back to the surface: travel up through every layer in reverse. */
+function ascend() {
+  travelTo(0);
+}
+/** Interrupt travel; returns true when the gesture was swallowed. */
+function interruptTravel() {
+  if (!traveling.value) return false;
+  stopTravel();
   return true;
 }
 
 function onWheel(event) {
-  if (interruptAscent()) return;
+  if (interruptTravel()) return;
   if (expandedProject.value) return; // expanded box scrolls itself (contained)
   const deltaPx = wheelDeltaPx(event, window.innerHeight);
   if (Math.abs(deltaPx) < 8) return;
@@ -204,7 +226,7 @@ let touchStartY = null;
 let touchRegion = null;
 let touchStartScrollTop = 0;
 function onTouchStart(event) {
-  if (interruptAscent()) { touchStartY = null; return; }
+  if (interruptTravel()) { touchStartY = null; return; }
   touchStartY = event.touches[0]?.clientY ?? null;
   touchRegion = activeScrollRegion();
   touchStartScrollTop = touchRegion?.scrollTop ?? 0;
@@ -229,7 +251,8 @@ function onTouchEnd(event) {
 }
 
 function onKeydown(event) {
-  if (interruptAscent()) return;
+  if (event.key === ' ' && event.target.closest?.('button, a, [role="button"]')) return;
+  if (interruptTravel()) return;
   if (expandedProject.value) return; // Escape handled by the expanded box
   const region = activeScrollRegion();
   const page = Math.max(200, (region?.clientHeight ?? window.innerHeight) * 0.85);
@@ -297,15 +320,15 @@ watch(() => dive.currentLayer.value.id, (id) => {
 
 onMounted(() => {
   window.addEventListener('wheel', onWheel, { passive: false });
-  window.addEventListener('pointerdown', interruptAscent);
+  window.addEventListener('pointerdown', interruptTravel);
   window.addEventListener('touchstart', onTouchStart, { passive: true });
   window.addEventListener('touchend', onTouchEnd, { passive: true });
   window.addEventListener('keydown', onKeydown);
 });
 
 onBeforeUnmount(() => {
-  stopAscent();
-  window.removeEventListener('pointerdown', interruptAscent);
+  stopTravel();
+  window.removeEventListener('pointerdown', interruptTravel);
   window.removeEventListener('wheel', onWheel);
   window.removeEventListener('touchstart', onTouchStart);
   window.removeEventListener('touchend', onTouchEnd);
@@ -314,7 +337,7 @@ onBeforeUnmount(() => {
 </script>
 
 <template>
-  <main class="app" :class="{ 'is-ascending': ascending }" :style="seaStyle" :data-current-layer="dive.currentLayer.value.id">
+  <main class="app" :class="{ 'is-traveling': traveling, 'is-ascending': traveling }" :style="seaStyle" :data-current-layer="dive.currentLayer.value.id">
     <ParticleCanvas :burst="particleBurst" :direction="dive.direction.value" :paused="Boolean(expandedProject)" :colors="seaParticles" />
 
     <LayerShell
@@ -341,6 +364,13 @@ onBeforeUnmount(() => {
       :origin="expandOrigin"
       :closing="expandClosing"
       @collapse="collapseProject"
+    />
+
+    <LayerNav
+      v-if="!expandedProject"
+      :layers="layers"
+      :current="dive.layerIndex.value"
+      @go="travelTo"
     />
 
     <ScrollHint :visible="showHint" :text="hintText" />

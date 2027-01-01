@@ -1,5 +1,5 @@
 @use '../../styles/variables' as *;@use '../../styles/mixins' as *;
-.layer-shell{position:fixed;inset:0;z-index:$z-layer;display:flex;align-items:center;justify-content:center;padding:28px 22px calc(28px + env(safe-area-inset-bottom));opacity:0;visibility:hidden;pointer-events:none;will-change:transform,opacity,filter;
+.layer-shell{position:fixed;inset:0;z-index:$z-layer;display:flex;align-items:center;justify-content:center;padding:28px 64px calc(28px + env(safe-area-inset-bottom)) 22px;opacity:0;visibility:hidden;pointer-events:none;will-change:transform,opacity,filter;
  transition:opacity $dive-duration $dive-easing,transform $dive-duration $dive-easing,filter $dive-duration $dive-easing,visibility 0s linear $dive-duration;
  /* Idle position = depth relative to current layer (mirror-symmetric):
     below waits small in the deep; above has rushed past the camera. */
@@ -11,5 +11,5 @@
  &.is-leaving{visibility:visible;opacity:0;transition-delay:0s;z-index:calc($z-layer + 6)}
  &__inner{width:min(1060px,100%);max-height:100%;position:relative;overflow-y:auto;overscroll-behavior:contain;touch-action:pan-y;@include no-scrollbar}
  &[data-layer='work'] .layer-shell__inner{width:min(1120px,100%)}
- @include below($bp-mobile){padding:24px 20px calc(52px + env(safe-area-inset-bottom))}
+ @include below($bp-mobile){padding:24px 42px calc(52px + env(safe-area-inset-bottom)) 18px}
  @include reduced-motion{transition:none;filter:none;&.is-above,&.is-below,&.is-active{transform:none}}}

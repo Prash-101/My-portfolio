@@ -610,3 +610,58 @@ test('swim motion: dive denser/bigger, surface thinner, canvas behind content', 
   expect(surface.minVisible).toBeLessThan(rest.visible); // density thins
   expect(surface.maxTrail).toBeLessThanOrEqual(8);
 });
+
+test('right-hand layer nav travels through layers, Work stack respected', async ({ page }) => {
+  const nav = page.getByTestId('layer-nav');
+  await expect(nav).toBeVisible();
+  const dots = nav.locator('.layer-nav__dot');
+  await expect(dots).toHaveCount(6);
+  // Rail sits at the right edge, vertically centred.
+  const vw = page.viewportSize().width;
+  const vh = page.viewportSize().height;
+  const navBox = await nav.boundingBox();
+  expect(navBox.x + navBox.width).toBeGreaterThan(vw - 24);
+  expect(Math.abs(navBox.y + navBox.height / 2 - vh / 2)).toBeLessThan(4);
+  // Current dot highlighted with its label visible.
+  const surfaceDot = nav.getByRole('button', { name: 'Go to Surface layer' });
+  await expect(surfaceDot).toHaveAttribute('aria-current', 'true');
+  await expect(surfaceDot.locator('.layer-nav__label')).toHaveCSS('opacity', '1');
+
+  // Tap Contact: travels through every layer (Work stacks 3 cards),
+  // recording each layer that becomes current.
+  await page.evaluate(() => {
+    window.__navSeen = [];
+    const app = document.querySelector('.app');
+    new MutationObserver(() => {
+      const layer = app.dataset.currentLayer;
+      if (window.__navSeen[window.__navSeen.length - 1] !== layer) {
+        window.__navSeen.push(layer);
+      }
+    }).observe(app, { attributes: true, attributeFilter: ['data-current-layer'] });
+  });
+  await nav.getByRole('button', { name: 'Go to Contact layer' }).click();
+  await expect.poll(() => currentLayer(page), { timeout: 8000 }).toBe('contact');
+  expect(await page.evaluate(() => window.__navSeen))
+    .toEqual(['about', 'work', 'services', 'process', 'contact']);
+  await expect(nav.getByRole('button', { name: 'Go to Contact layer' }))
+    .toHaveAttribute('aria-current', 'true');
+
+  // Tap Work from below: lands on Amora (deck top, unstacks upward).
+  await nav.getByRole('button', { name: 'Go to Work layer' }).click();
+  await expect.poll(() => currentLayer(page), { timeout: 8000 }).toBe('work');
+  await expect(page.getByTestId('work-deck')).toHaveAttribute('data-index', '3');
+
+  // Tap Surface from Work: unstacks in reverse, then About, Hero.
+  await surfaceDot.click();
+  await expect.poll(() => currentLayer(page), { timeout: 8000 }).toBe('hero');
+  await expect(page.getByTestId('work-deck')).toHaveAttribute('data-index', '0');
+
+  // Keyboard: focus a dot, Enter travels; Space on focused dot too.
+  await nav.getByRole('button', { name: 'Go to About layer' }).focus();
+  await page.keyboard.press('Enter');
+  await expect.poll(() => currentLayer(page), { timeout: 5000 }).toBe('about');
+  await page.waitForTimeout(600);
+  await nav.getByRole('button', { name: 'Go to Surface layer' }).focus();
+  await page.keyboard.press(' ');
+  await expect.poll(() => currentLayer(page), { timeout: 5000 }).toBe('hero');
+});

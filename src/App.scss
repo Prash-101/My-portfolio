@@ -12,8 +12,8 @@
    visibly passes through rather than overlapping into a strobe.
    Depth colours keep their 760ms interpolation, so surfacing
    brightens gradually through every stop. */
-.app.is-ascending .layer-shell{
+.app.is-traveling .layer-shell{
  transition:opacity 380ms $dive-easing,transform 380ms $dive-easing,filter 380ms $dive-easing,visibility 0s linear 380ms;
  &.is-active{transition-delay:0s}}
 /* Ascent unstacks Work at 350ms/step: cards keep pace. */
-.app.is-ascending .case-study-card{transition-duration:380ms}
+.app.is-traveling .case-study-card{transition-duration:380ms}

@@ -42,7 +42,7 @@ export const processSteps = [
 export const layers = [
   { id: 'hero', label: 'Surface' },
   { id: 'about', label: 'About' },
-  { id: 'work', label: 'Selected Work' },
+  { id: 'work', label: 'Selected Work', navLabel: 'Work' },
   { id: 'services', label: 'Services' },
   { id: 'process', label: 'Process' },
   { id: 'contact', label: 'Contact' },

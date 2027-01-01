@@ -1,0 +1,151 @@
+@use '../../styles/variables' as *;
+@use '../../styles/mixins' as *;
+
+/* Right-centre dot rail. Slim (36px hit area, 7px pip) so it sits
+   in the layer shell's right padding; labels float left of the rail
+   on a translucent pill, current label always visible. */
+.layer-nav {
+  position: fixed;
+  right: max(10px, env(safe-area-inset-right));
+  top: 50%;
+  transform: translateY(-50%);
+  z-index: $z-hint;
+
+  &__list {
+    position: relative;
+    display: flex;
+    flex-direction: column;
+    gap: 4px;
+    margin: 0;
+    padding: 0;
+    list-style: none;
+
+    /* Hairline spine through the pips, fading at both ends. */
+    &::before {
+      content: '';
+      position: absolute;
+      top: 18px;
+      bottom: 18px;
+      left: 50%;
+      width: 1px;
+      transform: translateX(-50%);
+      background: linear-gradient(
+        to bottom,
+        transparent,
+        $color-line 18%,
+        $color-line 82%,
+        transparent
+      );
+      pointer-events: none;
+    }
+  }
+
+  &__dot {
+    position: relative;
+    display: grid;
+    place-items: center;
+    width: 36px;
+    height: 36px;
+    padding: 0;
+    border: 0;
+    border-radius: 50%;
+    background: transparent;
+    cursor: pointer;
+    -webkit-tap-highlight-color: transparent;
+
+    &:focus-visible {
+      outline: 2px solid $color-accent;
+      outline-offset: 2px;
+    }
+  }
+
+  &__pip {
+    width: 7px;
+    height: 7px;
+    border-radius: 50%;
+    border: 1px solid $color-line;
+    background: rgba(168, 225, 245, 0.22);
+    transition:
+      transform 300ms $dive-easing,
+      background 300ms ease,
+      border-color 300ms ease,
+      box-shadow 300ms ease;
+  }
+
+  &__label {
+    position: absolute;
+    right: calc(100% + 2px);
+    top: 50%;
+    transform: translate(4px, -50%);
+    padding: 4px 9px;
+    border: 1px solid $color-line;
+    border-radius: $radius-pill;
+    background: rgba(3, 16, 28, 0.55);
+    backdrop-filter: blur(6px);
+    font-family: $font-mono;
+    font-size: 10px;
+    letter-spacing: 0.22em;
+    text-transform: uppercase;
+    white-space: nowrap;
+    color: $color-muted;
+    opacity: 0;
+    pointer-events: none;
+    transition:
+      opacity 250ms ease,
+      transform 250ms $dive-easing,
+      color 250ms ease;
+  }
+
+  /* Hover / keyboard focus reveals the label (desktop). */
+  &__dot:hover &__label,
+  &__dot:focus-visible &__label {
+    opacity: 1;
+    transform: translate(0, -50%);
+  }
+
+  &__dot:hover &__pip {
+    border-color: $color-accent;
+    background: $color-accent-soft;
+    transform: scale(1.35);
+  }
+
+  /* Current layer: larger glowing accent pip, label always shown
+     (this is also the mobile current-label). */
+  &__dot.is-current &__pip {
+    width: 11px;
+    height: 11px;
+    border-color: $color-accent;
+    background: $color-accent;
+    box-shadow:
+      0 0 0 4px $color-accent-soft,
+      0 0 14px $color-accent;
+  }
+
+  &__dot.is-current &__label {
+    opacity: 1;
+    transform: translate(0, -50%);
+    color: $color-accent-2;
+  }
+
+  @include below($bp-mobile) {
+    right: max(4px, env(safe-area-inset-right));
+
+    &__dot {
+      width: 34px;
+      height: 34px;
+    }
+
+    &__label {
+      font-size: 9px;
+      letter-spacing: 0.18em;
+      padding: 3px 7px;
+    }
+  }
+
+  @include reduced-motion {
+    &__pip,
+    &__label {
+      transition: none;
+    }
+  }
+}
