@@ -386,7 +386,7 @@ test('particles never elongate across resize, minimize/restore, or ascent', asyn
   const expectCapped = async () => {
     const { cap, max } = await trailStats();
     expect(cap).toBeGreaterThan(0);
-    expect(cap).toBeLessThanOrEqual(54);
+    expect(cap).toBeLessThanOrEqual(18);
     expect(max).toBeLessThanOrEqual(cap);
   };
 

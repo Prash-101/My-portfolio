@@ -11,18 +11,21 @@
  * Frame time is clamped too, so a long hidden/minimized gap can
  * never be replayed as one huge movement on restore.
  */
-export const IDLE_RUSH = 0.0016;
+export const IDLE_RUSH = 0.0011;
 /** Absolute ceiling for any single trail segment, in CSS px. */
-export const MAX_TRAIL_PX = 54;
+export const MAX_TRAIL_PX = 18;
 /** Velocity ceiling: bursts can never exceed this, however spammed. */
-export const MAX_VELOCITY = 0.032;
+export const MAX_VELOCITY = 0.018;
 
 const clamp = (value, min, max) => Math.min(max, Math.max(min, value));
 
 export function createParticles(count, random = Math.random) {
-  return Array.from({ length: count }, () => ({
-    x: random() * 2 - 1,
-    y: random() * 2 - 1,
+  // Stratified grid + jitter: even marine-snow spread, no shard columns.
+  const cols = Math.ceil(Math.sqrt(count * 1.6));
+  const rows = Math.ceil(count / cols);
+  return Array.from({ length: count }, (_, i) => ({
+    x: ((i % cols) + 0.15 + random() * 0.7) / cols * 2 - 1,
+    y: (Math.floor(i / cols) + 0.15 + random() * 0.7) / rows * 2 - 1,
     z: Math.max(random(), 0.03),
     s: 0.6 + random() * 1.5,
     accent: random() < 0.55,
@@ -57,9 +60,9 @@ export function clampFrameScale(dtMs) {
 export function particleMotion(velocity) {
   const v = clamp(Number.isFinite(velocity) ? velocity : 0, -MAX_VELOCITY, MAX_VELOCITY);
   return {
-    rush: IDLE_RUSH + Math.abs(v) * 0.03,
-    // Max 2.6x: a soft blur streak, never a shard.
-    stretch: 1 + Math.min(1.6, Math.abs(v) * 50),
+    rush: IDLE_RUSH + Math.abs(v) * 0.018,
+    // Max 1.5x: a soft blur streak, never a shard.
+    stretch: 1 + Math.min(0.5, Math.abs(v) * 28),
     dir: v < -0.002 ? -1 : 1,
   };
 }
@@ -74,7 +77,7 @@ export function burstVelocity(current, direction) {
   const target = MAX_VELOCITY * (direction < 0 ? -1 : 1);
   const now = clamp(Number.isFinite(current) ? current : 0, -MAX_VELOCITY, MAX_VELOCITY);
   if (now !== 0 && Math.sign(now) !== Math.sign(target)) return target * 0.25;
-  return clamp(now + target * 0.45, -MAX_VELOCITY, MAX_VELOCITY);
+  return clamp(now + target * 0.3, -MAX_VELOCITY, MAX_VELOCITY);
 }
 
 /**
@@ -93,9 +96,16 @@ export function stepParticles(particles, velocity, random = Math.random, dtScale
   return { rush, stretch, dir };
 }
 
-/** Absolute trail cap for a viewport: <=54px, smaller on tiny screens. */
+/** Absolute trail cap for a viewport: <=18px, smaller on tiny screens. */
 export function trailCapPx(width, height) {
-  return Math.min(MAX_TRAIL_PX, Math.max(24, Math.min(width, height) * 0.13));
+  return Math.min(MAX_TRAIL_PX, Math.max(10, Math.min(width, height) * 0.045));
+}
+
+/** Fade near viewport edges so streaks never pile into columns. */
+function edgeFade(x, y, width, height) {
+  const fx = clamp(Math.min(x, width - x) / (width * 0.14), 0, 1);
+  const fy = clamp(Math.min(y, height - y) / (height * 0.1), 0, 1);
+  return 0.25 + 0.75 * Math.min(fx, fy);
 }
 
 /** Project to screen space: head dot, trail tail, radius, alpha. */
@@ -116,8 +126,8 @@ export function projectParticle(pt, width, height, velocity, pointerX = 0, point
     x, y, x2: x - dx, y2: y - dy,
     trailLength: Math.hypot(dx, dy),
     // Radius capped so near-camera particles stay dots, not wedges.
-    r: Math.min(2.4, pt.s * (1.15 - pt.z) * 1.45 + 0.25),
-    alpha: Math.min(0.55, Math.max(0.05, (1 - pt.z) * 0.7)) * Math.min(1, pt.z / 0.14),
+    r: Math.min(1.7, pt.s * (1.15 - pt.z) * 1.05 + 0.2),
+    alpha: Math.min(0.34, Math.max(0.04, (1 - pt.z) * 0.45)) * Math.min(1, pt.z / 0.14) * edgeFade(x, y, width, height),
     stretch,
     color: pt.accent ? colors[0] : colors[1],
     onScreen: x >= -60 && x <= width + 60 && y >= -60 && y <= height + 60,
@@ -125,7 +135,7 @@ export function projectParticle(pt, width, height, velocity, pointerX = 0, point
 }
 
 /** Ease dive velocity back toward idle after a burst. */
-export function decayVelocity(velocity, factor = 0.9) {
+export function decayVelocity(velocity, factor = 0.82) {
   const v = clamp(Number.isFinite(velocity) ? velocity : 0, -MAX_VELOCITY, MAX_VELOCITY);
   const next = v * factor;
   return Math.abs(next) < 0.0004 ? 0 : next;

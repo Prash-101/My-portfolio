@@ -15,7 +15,7 @@ const stats=[['7+ yrs','Experience'],['Since 2022','UI Developer · UBA Solution
     <p class="lede">{{ profile.intro }}</p>
     <button class="hero-layer__dive" @click="$emit('dive')">Dive deeper <span aria-hidden="true">↓</span></button>
    </div>
-   <img class="hero-layer__photo" :src="profileImage" :alt="profile.name" width="270" height="270" />
+   <div class="hero-layer__photo"><img :src="profileImage" :alt="profile.name" width="270" height="270" /></div>
   </div>
   <dl class="hero-layer__stats">
    <div v-for="[v,l] in stats" :key="l"><dt>{{ l }}</dt><dd>{{ v }}</dd></div>

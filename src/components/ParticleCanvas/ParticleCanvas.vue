@@ -34,6 +34,9 @@ const canvasRef = ref(null);
 let ctx = null, particles = [], velocity = 0, rafId = null, running = true;
 let W = 0, H = 0, dpr = 1, pointerX = 0, pointerY = 0, tPointerX = 0, tPointerY = 0;
 let lastTimestamp = null, maxTrailObserved = 0;
+/** After any restore transition, dots only for ~600ms: no streak can
+ *  be drawn from a stale position while the browser settles. */
+let suppressStreaksUntil = 0;
 /** Current particle colours, eased toward props.colors each frame
  *  so sinking/surfacing shifts hue as smoothly as the background. */
 let colorNow = null;
@@ -48,8 +51,10 @@ const reducedMotion = typeof window !== 'undefined' &&
   window.matchMedia?.('(prefers-reduced-motion: reduce)').matches;
 
 /** Forget trails + velocity: the only safe state across transitions. */
-function resetField() {
+function resetField(reseed = false) {
   velocity = 0;
+  suppressStreaksUntil = performance.now() + 600;
+  if (reseed && particles.length) particles = createParticles(particles.length);
   lastTimestamp = null;
   maxTrailObserved = 0;
   pointerX = 0; pointerY = 0; tPointerX = 0; tPointerY = 0;
@@ -71,7 +76,7 @@ function resize() {
   const nextH = Math.round(window.innerHeight);
   const nextDpr = Math.min(1.6, window.devicePixelRatio || 1);
   if (nextW === W && nextH === H && nextDpr === dpr && particles.length) return;
-  const countChanged = (nextW < 640 ? 95 : 170) !== particles.length;
+  const countChanged = (nextW < 640 ? 60 : 120) !== particles.length;
   W = nextW; H = nextH; dpr = nextDpr;
   canvas.width = Math.round(W * dpr); canvas.height = Math.round(H * dpr);
   canvas.style.width = `${W}px`; canvas.style.height = `${H}px`;
@@ -79,7 +84,7 @@ function resize() {
   // Keep the same particles across URL-bar resizes (positions are
   // normalized -1..1, so they renormalize to the new viewport for
   // free); only re-seed when crossing the mobile/desktop count.
-  if (countChanged || !particles.length) particles = createParticles(W < 640 ? 95 : 170);
+  if (countChanged || !particles.length) particles = createParticles(W < 640 ? 60 : 120);
   resetField();
 }
 
@@ -93,19 +98,19 @@ function draw(dtScale = 1) {
   for (const pt of particles) {
     const p = projectParticle(pt, W, H, velocity, pointerX, pointerY, colors);
     if (!p.onScreen) { pt.init = false; continue; }
-    if (pt.init && p.trailLength > 0.5) {
+    if (pt.init && p.trailLength > 0.5 && performance.now() >= suppressStreaksUntil) {
       if (p.trailLength > maxTrailObserved) {
         maxTrailObserved = p.trailLength;
         publishTrailStats();
       }
       ctx.lineCap = 'round';
       if (p.stretch > 1.4) { // soft wide halo, only while streaking
-        ctx.strokeStyle = `rgba(${p.color},${p.alpha * 0.07})`;
-        ctx.lineWidth = Math.min(4.2, p.r * 1.5);
+        ctx.strokeStyle = `rgba(${p.color},${p.alpha * 0.05})`;
+        ctx.lineWidth = Math.min(2.6, p.r * 1.4);
         ctx.beginPath(); ctx.moveTo(p.x2, p.y2); ctx.lineTo(p.x, p.y); ctx.stroke();
       }
-      ctx.strokeStyle = `rgba(${p.color},${p.alpha * 0.45})`;
-      ctx.lineWidth = Math.min(2.4, p.r);
+      ctx.strokeStyle = `rgba(${p.color},${p.alpha * 0.3})`;
+      ctx.lineWidth = Math.min(1.3, p.r);
       ctx.beginPath(); ctx.moveTo(p.x2, p.y2); ctx.lineTo(p.x, p.y); ctx.stroke();
     }
     ctx.fillStyle = `rgba(${p.color},${p.alpha})`;
@@ -123,8 +128,7 @@ function frame(timestamp) {
   const scale = clampFrameScale(dt);
   if (scale === 0) {
     // Long gap (minimize/restore/jank): re-seed, never replay it.
-    velocity = 0;
-    resetParticleTrails(particles);
+    resetField(true);
   }
   draw(scale);
 }
@@ -136,11 +140,11 @@ function onPointerMove(e) {
 }
 function onVisibility() {
   running = !document.hidden;
-  resetField(); // both directions: no stale trail survives either
+  resetField(true); // both directions: re-seed, no stale trail survives
 }
-function onBlur() { resetField(); }
-function onFocus() { resetField(); }
-function onPageShow() { running = !document.hidden; resetField(); }
+function onBlur() { resetField(true); }
+function onFocus() { resetField(true); }
+function onPageShow() { running = !document.hidden; resetField(true); }
 function onOrientation() { requestAnimationFrame(resize); }
 
 watch(() => props.paused, (paused) => {
@@ -148,7 +152,7 @@ watch(() => props.paused, (paused) => {
   if (paused) resetField();
 });
 watch(() => props.burst, () => {
-  if (reducedMotion || document.hidden) return;
+  if (reducedMotion || document.hidden || performance.now() < suppressStreaksUntil) return;
   const next = burstVelocity(velocity, props.direction);
   if (velocity !== 0 && Math.sign(next) !== Math.sign(velocity)) {
     resetParticleTrails(particles); // reversal: drop stale trails

@@ -29,15 +29,15 @@ describe('idle floating (user-reported bug)', () => {
 
 describe('scroll motion blur', () => {
   it('stretch and rush grow with scroll velocity', () => {
-    expect(particleMotion(0.05).stretch).toBeGreaterThan(particleMotion(0).stretch * 2.5);
-    expect(particleMotion(0.05).rush).toBeGreaterThanOrEqual(IDLE_RUSH * 1.5);
-    expect(particleMotion(1).stretch).toBeCloseTo(2.6); // capped: elegant blur, no shards
+    expect(particleMotion(0.05).stretch).toBeGreaterThan(particleMotion(0).stretch * 1.4);
+    expect(particleMotion(0.05).rush).toBeGreaterThanOrEqual(IDLE_RUSH * 1.25);
+    expect(particleMotion(1).stretch).toBeCloseTo(1.5); // capped: elegant blur, no shards
   });
   it('trail tail stretches back along path when scrolling', () => {
     const pt = { x: 0.4, y: 0, z: 0.5, s: 1, accent: true, px: 722, py: 400, init: true };
     const idle = projectParticle(pt, 1000, 800, 0);
     const fast = projectParticle(pt, 1000, 800, 0.05);
-    expect(Math.abs(fast.x - fast.x2)).toBeGreaterThan(Math.abs(idle.x - idle.x2) * 2);
+    expect(Math.abs(fast.x - fast.x2)).toBeGreaterThan(Math.abs(idle.x - idle.x2) * 1.4);
   });
   it('surfacing reverses direction', () => {
     expect(particleMotion(-0.05).dir).toBe(-1);
@@ -50,8 +50,8 @@ describe('scroll motion blur', () => {
     const p = projectParticle(pt, 390, 844, -0.05);
     expect(Math.hypot(p.x - p.x2, p.y - p.y2)).toBeLessThanOrEqual(MAX_TRAIL_PX);
     expect(p.trailLength).toBeLessThanOrEqual(trailCapPx(390, 844));
-    expect(p.alpha).toBeLessThanOrEqual(0.55);
-    expect(p.r).toBeLessThanOrEqual(2.4);
+    expect(p.alpha).toBeLessThanOrEqual(0.34);
+    expect(p.r).toBeLessThanOrEqual(1.7);
   });
   it('cyan and ice colours, alpha by depth', () => {
     const cyan = projectParticle({ x: 0, y: 0, z: 0.2, s: 1, accent: true, px: 0, py: 0, init: false }, 1000, 800, 0);
@@ -62,15 +62,15 @@ describe('scroll motion blur', () => {
 });
 
 describe('decayVelocity', () => {
-  it('eases to idle', () => { expect(decayVelocity(0.03)).toBeCloseTo(0.027); expect(decayVelocity(1)).toBeLessThanOrEqual(MAX_VELOCITY); expect(decayVelocity(0.0001)).toBe(0); });
+  it('eases to idle', () => { expect(decayVelocity(0.03)).toBeCloseTo(MAX_VELOCITY * 0.82); expect(decayVelocity(1)).toBeLessThanOrEqual(MAX_VELOCITY); expect(decayVelocity(0.0001)).toBe(0); });
 });
 
 describe('elongation hardening (minimize/restore bug)', () => {
-  it('absolute trail cap is <=54px on any viewport', () => {
+  it('absolute trail cap is <=18px on any viewport', () => {
     for (const [w, h] of [[320, 640], [390, 844], [768, 1024], [1440, 900], [2560, 1440]]) {
-      expect(trailCapPx(w, h)).toBeLessThanOrEqual(54);
+      expect(trailCapPx(w, h)).toBeLessThanOrEqual(18);
       const pt = { x: 1, y: 1, z: 0.03, s: 2.1, accent: true, px: -5000, py: 5000, init: true };
-      expect(projectParticle(pt, w, h, -1).trailLength).toBeLessThanOrEqual(54);
+      expect(projectParticle(pt, w, h, -1).trailLength).toBeLessThanOrEqual(18);
     }
   });
   it('frame time is clamped; long hidden gaps move nothing', () => {
