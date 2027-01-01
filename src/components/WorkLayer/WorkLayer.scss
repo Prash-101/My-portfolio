@@ -13,8 +13,12 @@
 }
 .work-layer__controls { display: flex; align-items: center; gap: 12px; }
 .work-layer__scroll-label {
-  font-family: $font-mono; font-size: 10.5px; letter-spacing: 0.24em;
+  font-family: $font-mono; font-size: 11px; letter-spacing: 0.24em;
   text-transform: uppercase; color: $color-faint;
+}
+.work-layer__count {
+  font-family: $font-mono; font-size: 12px; letter-spacing: 0.14em;
+  color: $color-muted; min-width: 3.2em; text-align: center;
 }
 .work-layer__deck {
   position: relative;
@@ -43,7 +47,11 @@
 
 @include below($bp-mobile) {
   .work-layer { --stack-peek: 12px; }
-  .work-layer__deck {
+  .work-layer__count {
+  font-family: $font-mono; font-size: 12px; letter-spacing: 0.14em;
+  color: $color-muted; min-width: 3.2em; text-align: center;
+}
+.work-layer__deck {
     /* Sized so heading + deck + progress fit the layer exactly:
        no inner overflow, so every scroll stacks the next card
        instead of first nudging scrollable content. */

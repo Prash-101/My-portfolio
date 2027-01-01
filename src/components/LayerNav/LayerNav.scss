@@ -1,7 +1,7 @@
 @use '../../styles/variables' as *;
 @use '../../styles/mixins' as *;
 
-/* Right-centre dot rail. Slim (36px hit area, 7px pip) so it sits
+/* Right-centre dot rail. 44px hit area (WCAG target size), 7px pip, sits
    in the layer shell's right padding; labels float left of the rail
    on a translucent pill, current label always visible. */
 .layer-nav {
@@ -15,7 +15,7 @@
     position: relative;
     display: flex;
     flex-direction: column;
-    gap: 4px;
+    gap: 2px;
     margin: 0;
     padding: 0;
     list-style: none;
@@ -44,8 +44,8 @@
     position: relative;
     display: grid;
     place-items: center;
-    width: 36px;
-    height: 36px;
+    width: 44px;
+    height: 44px;
     padding: 0;
     border: 0;
     border-radius: 50%;
@@ -64,7 +64,7 @@
     height: 7px;
     border-radius: 50%;
     border: 1px solid $color-line;
-    background: rgba(168, 225, 245, 0.22);
+    background: rgba(168, 225, 245, 0.38);
     transition:
       transform 300ms $dive-easing,
       background 300ms ease,
@@ -83,7 +83,7 @@
     background: rgba(3, 16, 28, 0.55);
     backdrop-filter: blur(6px);
     font-family: $font-mono;
-    font-size: 10px;
+    font-size: 11px;
     letter-spacing: 0.22em;
     text-transform: uppercase;
     white-space: nowrap;
@@ -130,16 +130,12 @@
   @include below($bp-mobile) {
     right: max(4px, env(safe-area-inset-right));
 
-    &__dot {
-      width: 34px;
-      height: 34px;
-    }
-
-    &__label {
-      font-size: 9px;
-      letter-spacing: 0.18em;
-      padding: 3px 7px;
-    }
+    /* 44px touch target kept on mobile; the always-on current
+       label is hidden here because it overlapped layer content
+       (hero name, work card, service cards). The eyebrow already
+       names the layer; label still shows on focus. */
+    &__dot.is-current &__label { opacity: 0; }
+    &__dot:focus-visible &__label { opacity: 1; }
   }
 
   @include reduced-motion {

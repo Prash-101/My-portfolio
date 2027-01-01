@@ -3,6 +3,6 @@
 .pain-point-list{display:grid;gap:10px;list-style:none;
  li{display:grid;grid-template-columns:1fr auto;gap:6px 18px;background:#081f33;border:1px solid $color-line;border-radius:16px;padding:16px 18px;align-items:center;
   strong{font-size:15px} p{grid-column:1/-1;color:$color-muted;font-size:13.5px;line-height:1.55}}
- &__severity{font-family:$font-mono;font-size:10px;letter-spacing:.14em;text-transform:uppercase;color:var(--card-accent,#{$color-accent});text-align:right}
+ &__severity{font-family:$font-mono;font-size:11px;letter-spacing:.14em;text-transform:uppercase;color:var(--card-accent,#{$color-accent});text-align:right}
  &__bar{grid-column:1/-1;height:6px;border-radius:3px;background:rgba(190,225,245,.14);overflow:hidden;
   i{display:block;height:100%;border-radius:3px;background:var(--card-accent,#{$color-accent})}}}

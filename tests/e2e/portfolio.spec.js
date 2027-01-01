@@ -625,7 +625,13 @@ test('right-hand layer nav travels through layers, Work stack respected', async 
   // Current dot highlighted with its label visible.
   const surfaceDot = nav.getByRole('button', { name: 'Go to Surface layer' });
   await expect(surfaceDot).toHaveAttribute('aria-current', 'true');
-  await expect(surfaceDot.locator('.layer-nav__label')).toHaveCSS('opacity', '1');
+  // 44px touch targets (WCAG); current label shown on desktop,
+  // hidden on mobile where it overlapped layer content.
+  const dotBox = await surfaceDot.boundingBox();
+  expect(dotBox.width).toBeGreaterThanOrEqual(44);
+  expect(dotBox.height).toBeGreaterThanOrEqual(44);
+  await expect(surfaceDot.locator('.layer-nav__label'))
+    .toHaveCSS('opacity', vw <= 820 ? '0' : '1');
 
   // Tap Contact: travels through every layer (Work stacks 3 cards),
   // recording each layer that becomes current.

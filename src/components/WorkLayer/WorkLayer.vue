@@ -57,6 +57,7 @@ function cardClass(i) {
       <SectionHeading eyebrow="Selected Work · Concept Projects">Work that <em>goes deep.</em></SectionHeading>
       <div class="work-layer__controls">
         <span class="work-layer__scroll-label">{{ isLast ? 'Scroll to dive deeper' : 'Scroll to stack next' }}</span>
+        <span class="work-layer__count" aria-live="polite">{{ index + 1 }} / {{ projects.length }}</span>
         <BaseButton variant="icon" aria-label="Previous case study" :disabled="index <= 0" @click="emit('step', -1)">
           ↑
         </BaseButton>
@@ -79,7 +80,6 @@ function cardClass(i) {
     </div>
 
     <div class="work-layer__progress">
-      <span class="work-layer__count">{{ index + 1 }} / {{ projects.length }}</span>
       <div class="work-layer__bar"><span :style="{ transform: `scaleX(${index / lastIndex})` }"></span></div>
       <ProgressDots :total="projects.length" :current="index" :window="1" />
     </div>
